@@ -43,13 +43,12 @@ public class ShooterSubsystem extends FtcSubsystem {
     }
 
     /**
-     * Sets the shooter motor to a certain velocity in its possible range.
+     * Sets the target velocity in its possible range. periodic() sends it to the motor every loop.
      * Clips the velocity to the min or max if it is outside the range.
      * @param vel Velocity measured in Ticks Per Second (TPS)
      * */
     public void setVelocity(double vel){
-        vel = Math.max(Math.min(vel, 2800), 0.0);
-        shooter.setVelocity(vel);
+        targetVelocity = Math.max(Math.min(vel, 2800), 0.0);
     }
 
     /**@return the velocity of the shooter in TPS*/
@@ -114,9 +113,7 @@ public class ShooterSubsystem extends FtcSubsystem {
      * */
     public void shoot(){
         if(distance != GlobalConstants.NO_DIS) {
-            double vel = getAsTPS(getLinReg());
-            setVelocity(vel);
-            targetVelocity = vel;
+            setVelocity(getAsTPS(getLinReg()));
         } else {
             idleShoot();
         }
@@ -124,6 +121,29 @@ public class ShooterSubsystem extends FtcSubsystem {
 
     public double getLinReg(){
         return Constants.SHOOT_RPM;
+    }
+
+    /**
+     * Calculates and sets velocity with the regression equation [getRegressionRPM(...)].
+     * Falls back to the old fixed velocity [shoot()] when Constants.USE_REGRESSION is false or the distance is invalid.
+     * Local distance must be updated. [setDistance(...)]
+     * */
+    public void shootRegression(){
+        if(Constants.USE_REGRESSION && distance != GlobalConstants.NO_DIS) {
+            setVelocity(getAsTPS(getRegressionRPM(distance)));
+        } else {
+            shoot();
+        }
+    }
+
+    /**
+     * THE REGRESSION EQUATION GOES HERE.
+     * Right now it is RPM = A*distance^2 + B*distance + C, with A, B, and C in Constants (REG_A, REG_B, REG_C).
+     * @param distance distance to the target in inches (the same distance given to setDistance)
+     * @return the shooter speed in RPM
+     * */
+    public double getRegressionRPM(double distance){
+        return (Constants.REG_A*distance*distance) + (Constants.REG_B*distance) + Constants.REG_C;
     }
 
     public double getFasterVelocity(double velocity){
@@ -209,6 +229,8 @@ public class ShooterSubsystem extends FtcSubsystem {
 
     @Override
     public void periodic() {
+        //recalculate the PIDF every loop so the power keeps updating as the wheel speeds up or slows down
+        shooter.setVelocity(targetVelocity);
         hoodShooter.set(shooter.get()+0.05);
     }
 }

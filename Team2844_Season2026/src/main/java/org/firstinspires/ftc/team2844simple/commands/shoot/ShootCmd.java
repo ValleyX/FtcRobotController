@@ -52,7 +52,12 @@ public class ShootCmd implements Command {
         if(time.time()>timeout/2.0) {
             intake.intake();
         }
-        transfer.transfer();
+        //wait for the gates to finish opening before the belt pushes balls into them
+        if(transfer.gatesReady()){
+            transfer.transfer();
+        } else {
+            transfer.stop();
+        }
     }
 
     @Override

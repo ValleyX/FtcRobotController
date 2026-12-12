@@ -348,6 +348,13 @@ public class DriveSubsystem extends PedroSubsystem {
         follower.hold(new Pose(current.x(), current.y(), Angle.normalize(headingRadians)));
     }
 
+    public double getFaceRadians(Pose p){
+        double opposite = p.x() - getPose().x();
+        double adjacent = p.y() - getPose().y();
+
+        return Math.atan2(opposite, adjacent);
+    }
+
     public void holdPosition(Pose hold){
         follower.hold(hold);
     }
