@@ -18,7 +18,7 @@ public class Constants {
     public static final double PI = 0.0;
     public static final double PD = 0.1;
     public static final double PS = 0.0;
-    public static final double PV = 1.1; //1.1
+    public static final double PV = 1.3; //1.1
     public static final PIDF POLLEN_PIDF = new PIDF(PP, PI, PD, PS, PV);
 
     /* ---------- IRL ROBOT SIZES ---------- */
@@ -38,7 +38,7 @@ public class Constants {
     public static double FAST_TRANSFER = 1.0;
 
     public static  double OPEN_GATE = 0.80;
-    public static  double CLOSED_GATE = 0.55;
+    public static  double CLOSED_GATE = 0.525;
     /**Seconds the gates have to be open before the transfer belt runs when shooting*/
     public static double GATE_DELAY = 0.5;
     public static final long EMPTY_TIME = 500;
@@ -63,13 +63,13 @@ public class Constants {
     public static double VEL_RPM_THRESHOLD = 150;
     /**MEASURED IN RPM, MUST BE CONVERTED TO TICKS PER SECOND FOR THE SHOOTER CMD*/
     public static double SHOOTER_IDLE = 800;
-    public static double SHOOT_RPM = 1550;
+    public static double SHOOT_RPM = 1300;
     /**When false, shootRegression() falls back to the fixed SHOOT_RPM*/
     public static boolean USE_REGRESSION = true;
     /**Regression equation: RPM = REG_A*distance^2 + REG_B*distance + REG_C (distance in inches). Leave REG_A at 0 for a straight line*/
-    public static double REG_A = 0.504205;
-    public static double REG_B = -48.13809;
-    public static double REG_C = 2280.59378;
+    public static double REG_A = 0;
+    public static double REG_B = 4.67927;
+    public static double REG_C = 911.23743;
     public static double EFFICIENCY = 0.85;
     public static final double SHOOTER_RADIUS = 36.0/25.4;
 

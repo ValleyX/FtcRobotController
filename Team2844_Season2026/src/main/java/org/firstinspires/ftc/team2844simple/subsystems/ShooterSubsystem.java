@@ -112,11 +112,7 @@ public class ShooterSubsystem extends FtcSubsystem {
      * Assumes -999 as invalid distance
      * */
     public void shoot(){
-        if(distance != GlobalConstants.NO_DIS) {
-            setVelocity(getAsTPS(getLinReg()));
-        } else {
-            idleShoot();
-        }
+        idleShoot();
     }
 
     public double getLinReg(){

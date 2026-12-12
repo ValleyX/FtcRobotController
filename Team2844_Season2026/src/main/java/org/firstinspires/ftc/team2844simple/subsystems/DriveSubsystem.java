@@ -352,7 +352,7 @@ public class DriveSubsystem extends PedroSubsystem {
         double opposite = p.x() - getPose().x();
         double adjacent = p.y() - getPose().y();
 
-        return Math.atan2(opposite, adjacent);
+        return Math.atan2(adjacent, opposite);
     }
 
     public void holdPosition(Pose hold){

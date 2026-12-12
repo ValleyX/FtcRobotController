@@ -17,14 +17,14 @@ public final class UpGeometry {
         return f.of(72.0+(Constants.ROBOT_LENGTH/2.0), 144-(Constants.ROBOT_WIDTH/2.0), -90.0);}
 
     public static Pose middleGarden(PoseFactory f){
-        return f.of(90, 110.0, 0.0);
+        return f.of(144.0-(Constants.ROBOT_WIDTH/2.0), 90, 90.0);
     }
     public static Pose laterGarden(PoseFactory f){
-        return f.of(120, 144-(Constants.ROBOT_WIDTH/2.0), 0.0);
+        return f.of(140-(Constants.ROBOT_WIDTH/2.0), 144-(Constants.ROBOT_WIDTH/2.0), 90.0);
     }
 
     public static Pose intakeFromGarden(PoseFactory f){
-        return f.of(140-(Constants.ROBOT_LENGTH/2.0),144-(Constants.ROBOT_WIDTH/2.0), 0.0);}
+        return f.of(140-(Constants.ROBOT_LENGTH/2.0),144-(Constants.ROBOT_WIDTH/2.0), 90.0);}
 
     public static Pose readyToShoot(PoseFactory f){
         return f.of(90.0, 126.0, -90.0);

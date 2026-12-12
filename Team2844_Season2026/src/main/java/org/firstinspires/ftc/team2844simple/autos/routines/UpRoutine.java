@@ -19,7 +19,7 @@ public abstract class UpRoutine extends AutoBase {
         PoseFactory f = field();
         return PedroAutoDsl.auto(subsystems.drive, b -> {
             //!Shoot preloaded
-            b.command(new ShootCmd(subsystems.intake, subsystems.pollen, subsystems.transfer, 4000));
+            b.command(new ShootCmd(subsystems.intake, subsystems.pollen, subsystems.transfer, subsystems.drive, 4000));
 
             //?Intake from the garden
             b.command(subsystems.drive.follow(UpGeometry.toGarden(f))
@@ -31,11 +31,11 @@ public abstract class UpRoutine extends AutoBase {
 
             //!Spin up the shooters
             b.doInstant(()-> {
-                subsystems.pollen.shoot();
+                subsystems.pollen.shootRegression();
             });
             //!Wait for alliance to tip, then shoot
             b.command(Commands.waitSeconds(0.0));
-            b.command(new ShootCmd(subsystems.intake, subsystems.pollen, subsystems.transfer, 4000));
+            b.command(new ShootCmd(subsystems.intake, subsystems.pollen, subsystems.transfer, subsystems.drive, 4000));
         });
     }
 }

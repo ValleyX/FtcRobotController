@@ -59,8 +59,8 @@ public class DetectionFactory {
 
     public StateMachine<Cycle> getStateMachine(){
         return new StateMachine<>(Cycle.SEARCH)
-                .onEnter(Cycle.SEARCH, ()->CommandScheduler.getInstance().schedule(updateBalls()))
                 .state(Cycle.SEARCH, new SequentialCommandGroup(
+                        updateBalls(),
                         new GoToCmd(subsystems.drive, ()->subsystems.drive.autoRoute(subsystems.drive.getPose(), nextClosestBackup())),
                         ()->CommandScheduler.getInstance().schedule(updateBalls())
                 ))
@@ -73,22 +73,28 @@ public class DetectionFactory {
                 .onExit(Cycle.INTAKE, ()->subsystems.intake.stopIntake())
 
 
-                .onEnter(Cycle.FULL, ()-> CommandScheduler.getInstance().schedule(new SequentialCommandGroup(
-                        new GoToCmd(subsystems.drive, ()->subsystems.drive.autoRoute(subsystems.drive.getPose(), closestShoot())
-                        //new ConditionalCommand(
-//                                subsystems.vision::valid,
-//                                new InstantCommand(()->{}),
-//                                new GoToCmd(subsystems.drive, ()->subsystems.drive.autoRoute(subsystems.drive.getPose(), farShoot()))
-//                        ))
-                ))))
-                .state(Cycle.FULL, new ShootCmd(subsystems.intake, subsystems.pollen, subsystems.transfer, 4000)
-                        .andThen(new DeadlineCommand(new WaitCommand(0.5), new InstantCommand(()->subsystems.intake.intake(-1.0))))
-                        .andThen(new InstantCommand(()->intookBalls = 0)))
+//                .onEnter(Cycle.FULL,
+//                        //new ConditionalCommand(
+////                                subsystems.vision::valid,
+////                                new InstantCommand(()->{}),
+////                                new GoToCmd(subsystems.drive, ()->subsystems.drive.autoRoute(subsystems.drive.getPose(), farShoot()))
+////                        ))
+//                )
+                .state(Cycle.FULL,
+                        new SequentialCommandGroup(
+                                new GoToCmd(subsystems.drive, ()->subsystems.drive.autoRoute(subsystems.drive.getPose(), closestShoot())),
+                                new ShootCmd(subsystems.intake, subsystems.pollen, subsystems.transfer, subsystems.drive, 4000),
+                                new DeadlineCommand(new WaitCommand(0.5), new InstantCommand(()->subsystems.intake.intake(-1.0))),
+                                new InstantCommand(()->subsystems.intake.stopIntake())
+                        )
+                )
+                .onExit(Cycle.FULL, ()->intookBalls = 0)
 
 //                //search to intake
                 .transitionFromAny(Cycle.FULL, ()-> currentBalls.isEmpty() && intookBalls>0 || intookBalls>=3)
+                .transitionOnFinish(Cycle.FULL, Cycle.SEARCH)
                 .transitionFromAny(Cycle.SEARCH, ()-> currentBalls.isEmpty() && intookBalls==0)
-                .transitionFromAny(Cycle.INTAKE, ()-> !currentBalls.isEmpty());
+                .transitionFromAny(Cycle.INTAKE, ()-> !currentBalls.isEmpty() && intookBalls < 4);
 //                //intake to shoot
 //                .transition()
 //                //shoot to search
@@ -148,9 +154,10 @@ public class DetectionFactory {
         Set<Integer> filteredIDs = filteredBalls.stream()
                 .map(Ball::getTrackID)
                 .collect(Collectors.toSet());
+        filterForSide(filteredBalls);
         currentBalls.removeIf(b -> filteredIDs.contains(b.getTrackID()));
         //while the array is full of only old balls, remove the ones that have not been seen in a while
-        currentBalls.removeIf(b -> b.getLastSeen() > 1000);
+        currentBalls.removeIf(b -> b.getSinceSeen() > 1000);
         //get all the filtered balls, add the new ones and replace the old balls with the new ones
         currentBalls.addAll(filteredBalls);
         //get rid of any that the robot has already intook
@@ -159,7 +166,9 @@ public class DetectionFactory {
         //sort by the closest
         currentBalls.sort(Comparator.comparingDouble(b -> b.distance(currentPose)));
 
-        return currentBalls.get(0).getPose();
+        if(!currentBalls.isEmpty())
+            return currentBalls.get(0).getPose();
+        return AutoPaths.park(AutoPaths.getField());
     }
 
     private Pose nextClosestBackup(){

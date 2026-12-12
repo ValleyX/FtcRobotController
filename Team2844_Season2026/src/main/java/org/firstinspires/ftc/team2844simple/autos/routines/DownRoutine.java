@@ -17,10 +17,11 @@ public abstract class DownRoutine extends AutoBase {
         return PedroAutoDsl.auto(subsystems.drive, b -> {
             //! just spinUp till you can see the aprilTag(goal is up) then shoot
             b.doInstant(()-> {
-                subsystems.pollen.shoot();
+                subsystems.update(); //get the distance first, so the regression has it
+                subsystems.pollen.shootRegression();
             });
             b.waitFor(15.0);
-            b.command(new ShootCmd(subsystems.intake, subsystems.pollen, subsystems.transfer, 8000));
+            b.command(new ShootCmd(subsystems.intake, subsystems.pollen, subsystems.transfer, subsystems.drive, 8000));
         });
     }
 }
