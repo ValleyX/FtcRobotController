@@ -93,9 +93,9 @@ public class TeleOpContainer extends RobotContainer {
         ballToTransfer.onTrue(new InstantCommand(()->transferTimer.reset()));
 
         Trigger runTransfer = new Trigger(()->
-                (teleOpCycle.isIn(Cycle.INTAKE)
-                || teleOpCycle.isIn(Cycle.IDLE))
-                && transferTimer.milliseconds() <= 400);
+                (teleOpCycle.isIn(Cycle.INTAKE)));
+                //|| teleOpCycle.isIn(Cycle.IDLE)
+                //&& transferTimer.milliseconds() <= 400);
         runTransfer.whileTrue(subsystems.transfer.runEnd(subsystems.transfer::fastTransfer, subsystems.transfer::stop));
 
 
@@ -144,6 +144,10 @@ public class TeleOpContainer extends RobotContainer {
                 .state(Cycle.OUTTAKE, () ->{
                     subsystems.transfer.spitTransfer();
                     subsystems.intake.outtake();
+                })
+                .onExit(Cycle.OUTTAKE, ()-> {
+                    subsystems.intake.stopIntake();
+                    subsystems.transfer.stop();
                 })
 
                 /*--- transition buttons ---*/

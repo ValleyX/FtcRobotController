@@ -22,11 +22,11 @@ public class GlobalConstants {
     /* ---------- FIELD CONSTANTS ----------- */
     public static final double CELL_HEIGHT = 53.5;
 
-    public static double BLUE_AUDIENCE_X = 84.75;
+    public static double BLUE_AUDIENCE_X = 88.75;
     public static double BLUE_AUDIENCE_Y = 53.0;
     public static double BLUE_BACK_X = 84.75;
     public static double BLUE_BACK_Y = 91.0;
-    public static double RED_AUDIENCE_X = 59.25;
+    public static double RED_AUDIENCE_X = 55.25;
     public static double RED_AUDIENCE_Y = 53.0;
     public static double RED_BACK_X = 59.25;
     public static double RED_BACK_Y = 91.0;

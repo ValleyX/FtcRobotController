@@ -38,9 +38,9 @@ public class Constants {
     public static double FAST_TRANSFER = 1.0;
 
     public static  double OPEN_GATE = 0.80;
-    public static  double CLOSED_GATE = 0.5;
+    public static  double CLOSED_GATE = 0.55;
     /**Seconds the gates have to be open before the transfer belt runs when shooting*/
-    public static double GATE_DELAY = 0.2;
+    public static double GATE_DELAY = 0.5;
     public static final long EMPTY_TIME = 500;
 
     // ?----- controller -----
