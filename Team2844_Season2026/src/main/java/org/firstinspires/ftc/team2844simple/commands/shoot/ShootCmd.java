@@ -5,6 +5,7 @@ import com.vcs.valleylib.core.command.Command;
 import com.vcs.valleylib.core.subsystem.Subsystem;
 
 import org.firstinspires.ftc.team2844simple.helpers.Constants;
+import org.firstinspires.ftc.team2844simple.subsystems.DriveSubsystem;
 import org.firstinspires.ftc.team2844simple.subsystems.IntakeSubsystem;
 import org.firstinspires.ftc.team2844simple.subsystems.ShooterSubsystem;
 import org.firstinspires.ftc.team2844simple.subsystems.TransferSubsystem;
@@ -16,14 +17,16 @@ public class ShootCmd implements Command {
     ShooterSubsystem pollen;
     TransferSubsystem transfer;
     IntakeSubsystem intake;
+    DriveSubsystem drive;
     double timeout;
 
     ElapsedTime time;
 
-    public ShootCmd(IntakeSubsystem intake, ShooterSubsystem pollen, TransferSubsystem transfer, double timeout){
+    public ShootCmd(IntakeSubsystem intake, ShooterSubsystem pollen, TransferSubsystem transfer, DriveSubsystem drive, double timeout){
         this.intake = intake;
         this.pollen = pollen;
         this.transfer = transfer;
+        this.drive = drive;
         this.timeout = timeout;
         time = new ElapsedTime(ElapsedTime.Resolution.MILLISECONDS);
     }
@@ -42,7 +45,8 @@ public class ShootCmd implements Command {
 
     @Override
     public void execute() {
-        pollen.shoot();
+        pollen.setDistance(drive.getDistance());
+        pollen.shootRegression();
         if(pollen.atVelocity()){
             transfer.openTransferGates();
         } else {
@@ -52,7 +56,12 @@ public class ShootCmd implements Command {
         if(time.time()>timeout/2.0) {
             intake.intake();
         }
-        transfer.transfer();
+        //wait for the gates to finish opening before the belt pushes balls into them
+        if(transfer.gatesReady()){
+            transfer.transfer();
+        } else {
+            transfer.stop();
+        }
     }
 
     @Override

@@ -110,6 +110,8 @@ public abstract class TestingTeleOp extends CommandOpMode {
                 telemetryBus.put("Expected Velocity  .", container.velocity);
                 telemetryBus.put("Pollen RPM    .", subsystems.pollen.getRPM());
                 telemetryBus.put("--------------------.", "-");
+                telemetryBus.put("Distance to Target .", subsystems.distance());
+                telemetryBus.put("Regression RPM     .", subsystems.pollen.getRegressionRPM(subsystems.distance()));
                 telemetryBus.put("Average Distance   .", subsystems.distance());
                 telemetryBus.put("Limelight Distance .", subsystems.vision.getDistance());
                 telemetryBus.put("Pinpoint Distance  .", subsystems.drive.getDistance());

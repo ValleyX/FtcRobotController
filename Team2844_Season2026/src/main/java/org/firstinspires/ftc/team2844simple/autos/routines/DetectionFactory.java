@@ -2,14 +2,14 @@ package org.firstinspires.ftc.team2844simple.autos.routines;
 
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.math.Pose;
-import com.pedropathing.paths.Path;
-import com.pedropathing.utils.Angle;
 import com.vcs.valleylib.core.command.Command;
-import com.vcs.valleylib.core.command.Commands;
 import com.vcs.valleylib.core.command.InstantCommand;
+import com.vcs.valleylib.core.command.WaitCommand;
 import com.vcs.valleylib.core.command.decorators.ConditionalCommand;
+import com.vcs.valleylib.core.command.decorators.DeadlineCommand;
 import com.vcs.valleylib.core.command.decorators.SequentialCommandGroup;
 import com.vcs.valleylib.core.fsm.StateMachine;
+import com.vcs.valleylib.core.scheduler.CommandScheduler;
 
 import org.firstinspires.ftc.team2844simple.autos.AutoPaths;
 import org.firstinspires.ftc.team2844simple.commands.drive.GoToCmd;
@@ -17,9 +17,8 @@ import org.firstinspires.ftc.team2844simple.commands.drive.TrackCmd;
 import org.firstinspires.ftc.team2844simple.commands.drive.TurnToCmd;
 import org.firstinspires.ftc.team2844simple.commands.shoot.ShootCmd;
 import org.firstinspires.ftc.team2844simple.helpers.Subsystems;
-import org.firstinspires.ftc.team2844global.GlobalConstants;
-import org.firstinspires.ftc.team2844global.MatchInfo;
 import org.firstinspires.ftc.team2844global.vision.Ball;
+import org.firstinspires.ftc.team2844global.GlobalConstants;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -27,18 +26,14 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.function.DoubleSupplier;
-import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
-/**The front camera has to be started before this is used (AutoBase does that in init).*/
 public class DetectionFactory {
     public enum Cycle{SEARCH, INTAKE, FULL}
     Subsystems subsystems;
     int alliance;
+    int intookBalls = 0;
     private List<Ball> currentBalls;
-    /**Track IDs of the balls the robot already drove over. The camera keeps a ball in the filtered list for 2 seconds
-     * after it last saw it, so without this the robot would turn around and go back for it.*/
-    private Set<Integer> intookIDs;
 
     private Set<Pose> usedBackups;
 
@@ -51,48 +46,55 @@ public class DetectionFactory {
         this.field = field;
         this.alliance = alliance;
         currentBalls = new ArrayList<>();
-        intookIDs = new HashSet<>();
         usedBackups = new HashSet<>();
 
+        //Size doesn't matter
         backupPoses = new Pose[]{
-                field.of(126.0, 126.0, 180.0),
-                field.of(84.0, 126.0, 180.0),
-                field.of(126.0, 18.0, -180.0),
-                field.of(84.0, 18.0, -180.0)
+                field.of(126.0, 126.0, Math.PI),
+//                field.of(84.0, 126.0, Math.PI),
+                field.of(126.0, 18.0, -Math.PI)//,
+//                field.of(84.0, 18.0, -Math.PI)
         };
     }
 
-    /**Every drive step is inside a state. Scheduling one separately would cancel the auto that is running this.*/
     public StateMachine<Cycle> getStateMachine(){
         return new StateMachine<>(Cycle.SEARCH)
                 .state(Cycle.SEARCH, new SequentialCommandGroup(
                         updateBalls(),
-                        new GoToCmd(subsystems.drive, ()->subsystems.drive.autoRoute(nextClosestBackup())),
-                        updateBalls()
+                        new GoToCmd(subsystems.drive, ()->subsystems.drive.autoRoute(subsystems.drive.getPose(), nextClosestBackup())),
+                        ()->CommandScheduler.getInstance().schedule(updateBalls())
                 ))
 
                 .onEnter(Cycle.INTAKE, ()->{
                     subsystems.intake.intake();
                     usedBackups.clear();
                 })
-                .state(Cycle.INTAKE, new TrackCmd(subsystems.drive, this::ballRoute))
+                .state(Cycle.INTAKE, new TrackCmd(subsystems.drive, ()->subsystems.drive.autoRoute(subsystems.drive.getPose(), ballPose())))
                 .onExit(Cycle.INTAKE, ()->subsystems.intake.stopIntake())
 
 
-                .state(Cycle.FULL, new SequentialCommandGroup(
-                        goToShoot(this::closestShoot),
-                        new ConditionalCommand(
-                                subsystems.vision::valid,
-                                new InstantCommand(()->{}),
-                                goToShoot(this::farShoot)
-                        ),
-                        new ShootCmd(subsystems.intake, subsystems.pollen, subsystems.transfer, 4000)
-                ));
-//                .state()
-//                .onExit()
-//
+//                .onEnter(Cycle.FULL,
+//                        //new ConditionalCommand(
+////                                subsystems.vision::valid,
+////                                new InstantCommand(()->{}),
+////                                new GoToCmd(subsystems.drive, ()->subsystems.drive.autoRoute(subsystems.drive.getPose(), farShoot()))
+////                        ))
+//                )
+                .state(Cycle.FULL,
+                        new SequentialCommandGroup(
+                                new GoToCmd(subsystems.drive, ()->subsystems.drive.autoRoute(subsystems.drive.getPose(), closestShoot())),
+                                new ShootCmd(subsystems.intake, subsystems.pollen, subsystems.transfer, subsystems.drive, 4000),
+                                new DeadlineCommand(new WaitCommand(0.5), new InstantCommand(()->subsystems.intake.intake(-1.0))),
+                                new InstantCommand(()->subsystems.intake.stopIntake())
+                        )
+                )
+                .onExit(Cycle.FULL, ()->intookBalls = 0)
+
 //                //search to intake
-//                .transition()
+                .transitionFromAny(Cycle.FULL, ()-> currentBalls.isEmpty() && intookBalls>0 || intookBalls>=3)
+                .transitionOnFinish(Cycle.FULL, Cycle.SEARCH)
+                .transitionFromAny(Cycle.SEARCH, ()-> currentBalls.isEmpty() && intookBalls==0)
+                .transitionFromAny(Cycle.INTAKE, ()-> !currentBalls.isEmpty() && intookBalls < 4);
 //                //intake to shoot
 //                .transition()
 //                //shoot to search
@@ -115,37 +117,17 @@ public class DetectionFactory {
         }
     }
 
-    /**Turns, then waits until the robot is facing that way. TurnToCmd on its own finishes as soon as the turn starts.*/
-    private Command turnAndWait(DoubleSupplier heading){
-        return new TurnToCmd(subsystems.drive, heading)
-                .andThen(Commands.waitUntil(()->Math.abs(Angle.normalizeSigned(
-                        heading.getAsDouble() - subsystems.drive.getHeadingRadians())) < Math.toRadians(3.0)).withTimeout(1.5));
-    }
-
-    /**Turns to face the open space, then looks for balls. Does nothing if there are already balls to go to.*/
     private Command updateBalls(){
-        return turnAndWait(()->subsystems.drive.getFaceRadians(getEmptySpace()))
-                //a ball has to be in a few camera frames before the filter shows it
-                .andThen(Commands.waitUntil(()->!getGoodBalls().isEmpty()).withTimeout(0.3))
-                .andThen(()->{
-                    subsystems.drive.stop();
-                    currentBalls = getGoodBalls();
-                    //balls right next to the hive or a flower have no route
-                    currentBalls.removeIf(b -> subsystems.drive.autoRoute(b.getPose()) == null);
-                })
-                .unless(()->!currentBalls.isEmpty());
-    }
-
-    /**The filtered balls, closest first, without the ones near the midline and the ones the robot has already intook.*/
-    private List<Ball> getGoodBalls(){
-        Pose currentPose = subsystems.drive.getPose();
-        List<Ball> balls = subsystems.detection.getFilteredBalls();
-        filterForSide(balls);
-        for (Ball b : balls) {
-            if(b.distance(currentPose) < 6.0) intookIDs.add(b.getTrackID());
+        if(currentBalls == null || currentBalls.isEmpty()){
+            return new TurnToCmd(subsystems.drive, subsystems.drive.getFaceRadians(getEmptySpace()))
+                    .andThen(()->{
+                subsystems.drive.stop();
+                currentBalls = subsystems.detection.getFilteredBalls();
+                filterForSide(currentBalls);
+            });
+        } else {
+            return new InstantCommand(()->{});
         }
-        balls.removeIf(b -> intookIDs.contains(b.getTrackID()));
-        return balls;
     }
 
     private void filterForSide(List<Ball> balls){
@@ -164,16 +146,29 @@ public class DetectionFactory {
         }
     }
 
-    /**The route to the closest ball that has one, or null if there are none left.*/
-    private Path ballRoute(){
-        //the camera already tracks the balls, averages them, and forgets the ones it hasn't seen in a while
-        currentBalls = getGoodBalls();
-        for (Ball b : currentBalls) {
-            Path route = subsystems.drive.autoRoute(b.getPose());
-            if(route != null) return route;
-        }
-        currentBalls.clear();
-        return null;
+    private Pose ballPose(){
+        Pose currentPose = subsystems.drive.getPose();
+        List<Ball> filteredBalls = subsystems.detection.getFilteredBalls();
+
+        //remove the duplicates
+        Set<Integer> filteredIDs = filteredBalls.stream()
+                .map(Ball::getTrackID)
+                .collect(Collectors.toSet());
+        filterForSide(filteredBalls);
+        currentBalls.removeIf(b -> filteredIDs.contains(b.getTrackID()));
+        //while the array is full of only old balls, remove the ones that have not been seen in a while
+        currentBalls.removeIf(b -> b.getSinceSeen() > 1000);
+        //get all the filtered balls, add the new ones and replace the old balls with the new ones
+        currentBalls.addAll(filteredBalls);
+        //get rid of any that the robot has already intook
+        currentBalls.forEach(b -> {if(b.distance(currentPose) < 6.0)intookBalls++;});
+        currentBalls.removeIf(b -> b.distance(currentPose) < 6.0);
+        //sort by the closest
+        currentBalls.sort(Comparator.comparingDouble(b -> b.distance(currentPose)));
+
+        if(!currentBalls.isEmpty())
+            return currentBalls.get(0).getPose();
+        return AutoPaths.park(AutoPaths.getField());
     }
 
     private Pose nextClosestBackup(){
@@ -189,17 +184,6 @@ public class DetectionFactory {
             return poseList.get(0);
         }
         return AutoPaths.park(AutoPaths.getField());
-    }
-
-    /**Drives to a shooting spot, then turns the whole robot to face the target there, because it has no turret.*/
-    private Command goToShoot(Supplier<Pose> spot){
-        return new SequentialCommandGroup(
-                //aim at the end of the hive that the spot is on (this also changes the limelight pipeline)
-                new InstantCommand(()->MatchInfo.changeSide(
-                        (spot.get().y() < 72.0)? GlobalConstants.AUDIENCE_SIDE: GlobalConstants.BACK_SIDE)),
-                new GoToCmd(subsystems.drive, ()->subsystems.drive.autoRoute(spot.get())),
-                turnAndWait(subsystems.drive::getTargetHeadingRadians)
-        );
     }
 
     private Pose closestShoot(){

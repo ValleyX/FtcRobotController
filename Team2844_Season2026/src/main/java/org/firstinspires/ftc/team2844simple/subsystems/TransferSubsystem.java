@@ -5,6 +5,7 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.util.ElapsedTime;
 import com.vcs.valleylib.ftc.hardware.FtcSubsystem;
 
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
@@ -17,6 +18,7 @@ public class TransferSubsystem extends FtcSubsystem {
     private int ballCount;
     private boolean overflowed;
     private boolean pollenGateOpen;
+    private final ElapsedTime gateTimer = new ElapsedTime();
     public TransferSubsystem(HardwareMap hardwareMap) {
         super(hardwareMap);
         transferMotor = hardwareMap.get(DcMotor.class, Constants.EHM1);
@@ -52,9 +54,18 @@ public class TransferSubsystem extends FtcSubsystem {
     }
 
     public void openTransferGates(){
+        //only restart the timer when the gates go from closed to open, not every loop they stay open
+        if(!pollenGateOpen){
+            gateTimer.reset();
+        }
         gate1.setPosition(Constants.OPEN_GATE);
         gate2.setPosition(Constants.OPEN_GATE);
         pollenGateOpen = true;
+    }
+
+    /**True once the gates have been open for Constants.GATE_DELAY seconds*/
+    public boolean gatesReady(){
+        return pollenGateOpen && gateTimer.seconds() >= Constants.GATE_DELAY;
     }
     public void closeTransferGates(){
         gate1.setPosition(Constants.CLOSED_GATE);

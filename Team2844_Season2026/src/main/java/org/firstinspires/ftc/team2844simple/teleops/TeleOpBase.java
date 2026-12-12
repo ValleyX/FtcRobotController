@@ -68,12 +68,14 @@ public abstract class TeleOpBase extends CommandOpMode {
         telemetryBus.put("State         ", container.teleOpCycle.getState());
         telemetryBus.put("Target", MatchInfo.target);
         telemetryBus.put("RPM ", subsystems.pollen.getRPM());
+        telemetryBus.put("Distance to Target .", subsystems.distance());
         telemetryBus.put("At Velocity ", subsystems.pollen.atVelocity());
         telemetryBus.put("Heading in degrees", subsystems.drive.getHeadingDegrees());
         telemetryBus.put("Tracking ", container.isTracking());
         telemetryBus.put("Aim Error deg ", Math.toDegrees(subsystems.drive.getHeadingErrorToTarget()));
         telemetryBus.put("Current Intake Milliamps ", subsystems.intake.getCurrent());
         telemetryBus.put("Average Intake Milliamps ", subsystems.intake.getAverageCurrent());
+        telemetryBus.put("Shooter Power ", subsystems.pollen.getPower());
     }
 
     @Override

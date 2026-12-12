@@ -93,9 +93,9 @@ public class TeleOpContainer extends RobotContainer {
         ballToTransfer.onTrue(new InstantCommand(()->transferTimer.reset()));
 
         Trigger runTransfer = new Trigger(()->
-                (teleOpCycle.isIn(Cycle.INTAKE)
-                || teleOpCycle.isIn(Cycle.IDLE))
-                && transferTimer.milliseconds() <= 400);
+                (teleOpCycle.isIn(Cycle.INTAKE)));
+                //|| teleOpCycle.isIn(Cycle.IDLE)
+                //&& transferTimer.milliseconds() <= 400);
         runTransfer.whileTrue(subsystems.transfer.runEnd(subsystems.transfer::fastTransfer, subsystems.transfer::stop));
 
 
@@ -124,13 +124,18 @@ public class TeleOpContainer extends RobotContainer {
                 )
                 //?SHOOT: transfers balls into shooter when at velocity(due to transition requirements)
                 .state(Cycle.SHOOT, () -> {
+                    subsystems.pollen.shootRegression(); //first, so atVelocity() checks against the regression speed
                     if(subsystems.pollen.atVelocity()){
                         subsystems.transfer.openTransferGates();
                     } else {
                         subsystems.transfer.closeTransferGates();
                     }
-                    subsystems.pollen.shoot();
-                    subsystems.transfer.fastTransfer();
+                    //wait for the gates to finish opening before the belt pushes balls into them
+                    if(subsystems.transfer.gatesReady()){
+                        subsystems.transfer.fastTransfer();
+                    } else {
+                        subsystems.transfer.stop();
+                    }
                     subsystems.intake.intake();
                 })
 
@@ -139,6 +144,10 @@ public class TeleOpContainer extends RobotContainer {
                 .state(Cycle.OUTTAKE, () ->{
                     subsystems.transfer.spitTransfer();
                     subsystems.intake.outtake();
+                })
+                .onExit(Cycle.OUTTAKE, ()-> {
+                    subsystems.intake.stopIntake();
+                    subsystems.transfer.stop();
                 })
 
                 /*--- transition buttons ---*/
@@ -149,7 +158,7 @@ public class TeleOpContainer extends RobotContainer {
                 //?Shooter
                 //Acts like a shoot button with proper procedure
                 .transition(Cycle.PREPARE, Cycle.SHOOT, readyToShoot)
-                .transition(Cycle.SHOOT, Cycle.PREPARE, readyToShoot.negate())
+                .transition(Cycle.SHOOT, Cycle.PREPARE, shootButton.negate()) //only the button, so changing to the regression speed doesn't bounce it back to PREPARE
 
                 /*--- fast tracks ---*/
                 //Fast track to shooting/intaking
