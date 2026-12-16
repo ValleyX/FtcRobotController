@@ -13,6 +13,8 @@ public class TurretSubsystem extends FtcSubsystem {
     private double heading, x, y;
     private double vx, vy, omega;
     private double tx;
+    /**Where the turret aims. The real target when still, the virtual (shoot while moving) target when driving.*/
+    private double targetX, targetY;
     private final AnalogInput encoder1, encoder2, absolute;
     private final Servo axon1, axon2;
     public TurretSubsystem(HardwareMap hardwareMap) {
@@ -24,6 +26,8 @@ public class TurretSubsystem extends FtcSubsystem {
         vx = 0;
         vy = 0;
         omega = 0;
+        targetX = MatchInfo.targetX;
+        targetY = MatchInfo.targetY;
 
         //TODO REMEMBER TO PUT THE AXONS IN WITH 1.0 BEING FULLY LEFT AND 0.0 BEING FULLY RIGHT
         axon1 = hardwareMap.get(Servo.class, Constants.CHS4);
@@ -125,8 +129,8 @@ public class TurretSubsystem extends FtcSubsystem {
      * @return What the relative heading of the TURRET should be set to in order to aim to the target.
      * */
     public double getRobotTargetRadians(double x, double y, double heading){
-        double adjacent = MatchInfo.targetX - x;
-        double opposite = MatchInfo.targetY - y;
+        double adjacent = targetX - x;
+        double opposite = targetY - y;
 
         double temp = Math.atan2(opposite, adjacent);
         return getFieldCentricRadians(temp, heading);
@@ -158,8 +162,8 @@ public class TurretSubsystem extends FtcSubsystem {
      * @return What the field centric heading of the turret should be set to in order to aim to the target. Units in radians.
      * */
     public double getFieldTargetRadians(){
-        double adjacent = MatchInfo.targetX - x;
-        double opposite = MatchInfo.targetY - y;
+        double adjacent = targetX - x;
+        double opposite = targetY - y;
 
         return Math.atan2(opposite, adjacent);
     }
@@ -228,6 +232,15 @@ public class TurretSubsystem extends FtcSubsystem {
 
     public boolean aimedAt(double degrees){
         return thresholded(getAbsoluteDegrees(), degrees);
+    }
+
+    /**
+     * Same as aimed() at the odometry target, but with your own tolerance instead of Constants.TURRET_THRESHOLD_DEGREES.
+     * Used by the hot zones so a shot isn't fired while the turret is still swinging.
+     * @param toleranceDegrees how far off (either direction) still counts as aimed
+     * */
+    public boolean aimedAtTarget(double toleranceDegrees){
+        return Math.abs(normalizeTurretDegrees(getAbsoluteDegrees() - getRobotTargetDegrees())) < toleranceDegrees;
     }
 
     /* ----- PRIVATE HELPERS ----- */
@@ -306,5 +319,24 @@ public class TurretSubsystem extends FtcSubsystem {
     }
     public void setTx(double tx){
         this.tx = tx;
+    }
+
+    /**
+     * Sets the point the turret aims at. Subsystems.update() feeds this every loop,
+     * with the shoot while moving offset already added in.
+     * @param x field x of the target from 0-144
+     * @param y field y of the target from 0-144
+     * */
+    public void setTarget(double x, double y){
+        targetX = x;
+        targetY = y;
+    }
+
+    public double getTargetX(){
+        return targetX;
+    }
+
+    public double getTargetY(){
+        return targetY;
     }
 }

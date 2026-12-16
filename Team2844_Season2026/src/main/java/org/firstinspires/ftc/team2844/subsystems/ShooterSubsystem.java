@@ -162,6 +162,39 @@ public class ShooterSubsystem extends FtcSubsystem {
         return getExpectedHoodDegrees(getBallVelocity());
     }
 
+    /**
+     * Exit velocity (Feet/Second) the ball WILL have once the shooter is at Constants.SHOOT_RPM.
+     * Used for shot prediction so the answer doesn't swing around while the flywheel is still spinning up.
+     * */
+    public double getShotBallVelocity(){
+        return getBallVelocity(getAsTPS(Constants.SHOOT_RPM));
+    }
+
+    /**
+     * How long (seconds) the ball is in the air on a shot to something this far away.
+     * <p>If Constants.SOTM_USE_MODEL_TOF is false, this just returns the measured Constants.SOTM_TIME_OF_FLIGHT.
+     * <p>Otherwise it uses the shooting velocity and the hood angle the shooter would pick for that distance.
+     * The ball only covers ground with the horizontal part of its speed: v*cos(hood).
+     * So time = distance / (v*cos(hood)), capped at Constants.SOTM_MAX_TIME_OF_FLIGHT.
+     * @param distance 2d distance to the target in inches (same as setDistance(...))
+     * @return seconds, or GlobalConstants.NO_TIME if no hood angle can make the shot
+     * */
+    public double getTimeOfFlight(double distance){
+        if(!Constants.SOTM_USE_MODEL_TOF)
+            return Constants.SOTM_TIME_OF_FLIGHT;
+
+        double velocity = getShotBallVelocity();
+        double hoodDegrees = getExpectedHoodDegrees(velocity, distance);
+        if(hoodDegrees == GlobalConstants.TOO_SLOW || hoodDegrees == GlobalConstants.TOO_FAST)
+            return GlobalConstants.NO_TIME;
+
+        //?feet per second to inches per second, then only the horizontal part
+        double horizontalSpeed = velocity*12.0*Math.cos(Math.toRadians(hoodDegrees));
+        return (horizontalSpeed > 0.0)
+                ? Math.min(distance/horizontalSpeed, Constants.SOTM_MAX_TIME_OF_FLIGHT)
+                : GlobalConstants.NO_TIME;
+    }
+
 
 
     public double getHood(){

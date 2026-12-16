@@ -76,18 +76,39 @@ public class DriveSubsystem extends PedroSubsystem {
      * Assumes MatchInfo.changeTarget() has been updated recently and odometry tracking is accurate
      * */
     public double getDistance(){
-        Pose pose = follower.pose();
-        return Math.sqrt(Math.pow(pose.x() - MatchInfo.targetX, 2) + Math.pow(pose.y() - MatchInfo.targetY, 2));
+        return getDistance(new Pose(MatchInfo.targetX, MatchInfo.targetY));
     }
 
     /**
-     * Calculates the 2d distance from the bot to the spot below the cell of the alliance's color while correcting for the current robot velocity.
-     * Assumes MatchInfo.changeTarget() has been updated recently and odometry tracking is accurate
+     * Calculates the 2d distance from the bot to any point on the field.
+     * @param target the point to measure to (only x and y are used)
      * */
-//    public double getVirtualDistance(){
-//        Pose pose = follower.pose();
-//        return Math.sqrt(Math.pow(pose.x() - (MatchInfo.targetX + ), 2) + Math.pow(pose.y() - (MatchInfo.targetY + ), 2));
-//    }
+    public double getDistance(Pose target){
+        Pose pose = follower.pose();
+        return Math.hypot(pose.x() - target.x(), pose.y() - target.y());
+    }
+
+    /**
+     * Shoot while moving: where to aim so a ball shot right now still lands in the real target.
+     * <p>The ball keeps the robot's ground velocity, so over its flight it drifts by (velocity * time).
+     * Aiming at (target - velocity * time) cancels that drift out.
+     * <p>Returns the real target when the robot is basically still (under Constants.SOTM_MIN_SPEED)
+     * or the time of flight is invalid.
+     * @param target the real target (usually MatchInfo.targetX/targetY)
+     * @param timeOfFlight seconds the ball is in the air, from ShooterSubsystem.getTimeOfFlight(...)
+     * */
+    public Pose getVirtualTarget(Pose target, double timeOfFlight){
+        if(timeOfFlight == GlobalConstants.NO_TIME || timeOfFlight <= 0.0)
+            return target;
+
+        double vx = getXVelocity();
+        double vy = getYVelocity();
+        if(Math.hypot(vx, vy) < Constants.SOTM_MIN_SPEED)
+            return target;
+
+        double lead = timeOfFlight*Constants.SOTM_VELOCITY_SCALE;
+        return new Pose(target.x() - vx*lead, target.y() - vy*lead);
+    }
 
 
     /* ---------- Automatic Pathing ---------- */

@@ -15,9 +15,11 @@ import org.firstinspires.ftc.team2844.commands.CommandFactory;
 import org.firstinspires.ftc.team2844.commands.drive.GoToCmd;
 import org.firstinspires.ftc.team2844.commands.turret.DefaultTurretCmd;
 import org.firstinspires.ftc.team2844.helpers.Constants;
+import org.firstinspires.ftc.team2844.helpers.HotZones;
 import org.firstinspires.ftc.team2844.helpers.Subsystems;
 import org.firstinspires.ftc.team2844global.GlobalConstants;
 import org.firstinspires.ftc.team2844global.MatchInfo;
+import org.firstinspires.ftc.team2844global.collision.CollisionBox;
 
 public class TeleOpContainer extends RobotContainer {
     public enum Cycle {IDLE, INTAKE, PREPARE, SHOOT, OUTTAKE}
@@ -44,8 +46,15 @@ public class TeleOpContainer extends RobotContainer {
     final Trigger turretCenterButton;
     final Trigger switchManual;
     final Trigger relativeSwitch;
+    final Trigger autoShootSwitch;
 
-
+    /* ---------- Hot Zones ---------- */
+    /**This alliance's hot zones, mirrored from Constants.HOT_ZONES once at startup.*/
+    final CollisionBox[] hotZones;
+    /**Operator can turn automatic shooting off if it starts doing something dumb.*/
+    boolean autoShoot;
+    /**True while auto shooting is on and the robot center is in a hot zone.*/
+    final Trigger inHotZone;
 
 
     StateMachine<Cycle> teleOpCycle;
@@ -82,10 +91,23 @@ public class TeleOpContainer extends RobotContainer {
         this.turretRightButton = operator.b();  //turns the turret to face Right of robot
         this.switchManual = operator.y();      //Lets the state Machine take back over
         this.relativeSwitch = operator.leftBumper();
+        this.autoShootSwitch = operator.dpadUp(); //Turns hot zone auto shooting on/off
 
 
+        /* ---------- HOT ZONES ---------- */
+        //!MatchInfo.alliance has to be set before this (TeleOpBase does it first thing)
+        hotZones = HotZones.forAlliance(MatchInfo.alliance);
+        autoShoot = Constants.AUTO_SHOOT_DEFAULT;
+        inHotZone = new Trigger(
+                () -> autoShoot && HotZones.inHotZone(hotZones, subsystems.drive.getPose()));
 
-        Trigger readyToShoot = shootButton
+        //?An auto shot also needs the turret on target, so it doesn't dump balls while the turret is still swinging.
+        //?The shoot button skips that check, the driver is trusted to know what they're doing.
+        Trigger autoShootReady = inHotZone
+                .and(() -> subsystems.turret.aimedAtTarget(Constants.AUTO_SHOOT_AIM_TOLERANCE));
+
+        //?Shoot when the driver holds the button OR the robot is ready in a hot zone, as long as a shooter is at speed
+        Trigger readyToShoot = shootButton.or(autoShootReady)
                         .and(() -> subsystems.nectar.atVelocity() ||
                         subsystems.pollen.atVelocity());
 
@@ -163,7 +185,13 @@ public class TeleOpContainer extends RobotContainer {
                 /*--- fast tracks ---*/
                 //Fast track to shooting/intaking
                 .transition(Cycle.IDLE, Cycle.PREPARE, shootButton.and(() -> !subsystems.intake.empty()))
-                .transition(Cycle.PREPARE, Cycle.IDLE, intakeButton.and(() -> !subsystems.intake.full()));
+                .transition(Cycle.PREPARE, Cycle.IDLE, intakeButton.and(() -> !subsystems.intake.full()))
+
+                /*--- hot zones ---*/
+                //Driving into a hot zone with balls acts like pressing the shoot button.
+                //Declared last so the intake button and the normal transitions always win.
+                //Only from IDLE, so it never interrupts the driver while they're holding intake.
+                .transition(Cycle.IDLE, Cycle.PREPARE, inHotZone.and(() -> !subsystems.intake.empty()));
 
         configureBindings();
     }
@@ -285,6 +313,8 @@ public class TeleOpContainer extends RobotContainer {
             defaultTurretCmd.setManual(false);
             defaultTurretCmd.setTrack(true);
         }));
+
+        autoShootSwitch.onTrue(new InstantCommand(() -> autoShoot = !autoShoot));
     }
 
     public void configureOperator(){
@@ -297,5 +327,18 @@ public class TeleOpContainer extends RobotContainer {
 
     public Command getStateMachine(){
         return teleOpCycle;
+    }
+
+    /* ---------- GETTERS FOR TELEMETRY ---------- */
+    public boolean isAutoShootOn(){
+        return autoShoot;
+    }
+
+    public boolean isInHotZone(){
+        return inHotZone.getAsBoolean();
+    }
+
+    public CollisionBox[] getHotZones(){
+        return hotZones;
     }
 }

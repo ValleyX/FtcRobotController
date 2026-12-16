@@ -91,6 +91,61 @@ public class Constants {
     public static double EFFICIENCY = 0.85;
 
 
+    /* ---------- SHOOTING WHILE MOVING ---------- */
+    //? The ball keeps the robot's ground velocity after it leaves the shooter, so while driving it drifts
+    //? by (velocity * time of flight). We aim at a "virtual target" moved the opposite way to cancel it.
+    //? See Subsystems.solveVirtualTarget() for the math.
+    /**Turns the velocity offset on/off. Off = aim straight at the real target like before.*/
+    public static boolean SHOOT_WHILE_MOVING = true;
+    /**How many times the virtual target solver loops. Each loop gets closer, 3 is plenty.*/
+    public static int SOTM_ITERATIONS = 3;
+    /**Multiplier on the velocity offset. 1.0 = straight physics. Lower it if shots lead too far, raise it if they trail.*/
+    //TODO tune on the field
+    public static double SOTM_VELOCITY_SCALE = 1.0;
+    /**Robot speed (in/s) below this counts as standing still, so odometry noise doesn't jitter the turret.*/
+    public static double SOTM_MIN_SPEED = 2.0;
+    /**true = time of flight comes from the trajectory math in ShooterSubsystem (needs EFFICIENCY to be real).
+     * false = use the measured SOTM_TIME_OF_FLIGHT below.
+     * <p>!Left false on purpose: with EFFICIENCY 0.85 the math thinks the ball leaves at ~42 ft/s and picks an
+     * ~88 degree lob, which works out to a ~2.5 s flight. That would lead the target by about 100 inches.*/
+    public static boolean SOTM_USE_MODEL_TOF = false;
+    /**Measured time of flight in seconds. Film a shot (slow-mo) and count from leaving the shooter to the cell.*/
+    //TODO MEASURE THIS, 0.5 is a placeholder
+    public static double SOTM_TIME_OF_FLIGHT = 0.5;
+    /**Cap on the model's time of flight so a bad model can't throw the aim across the field.*/
+    public static double SOTM_MAX_TIME_OF_FLIGHT = 1.0;
+
+
+    /* ---------- HOT ZONES ---------- */
+    //? Places on the field where the teleop automatically shoots (like the shoot button is held).
+    //? HOW TO CHANGE THEM:
+    //?  - Write every corner in BLUE field coordinates (Pedro, 0-144). Red is mirrored automatically
+    //?    with AutoPaths.RED, the same mirror the autos use, so never write red coords by hand.
+    //?  - Corners go in order around the shape (clockwise or counterclockwise, not criss-crossed).
+    //?  - Shapes must be convex (no dents), because CollisionBox.contains() only works for convex shapes.
+    //?  - Any number of corners works, and you can add more zones to HOT_ZONES.
+    //?  - The check uses the robot CENTER (the Pedro pose), not the whole robot box.
+    //?  - Turn on the Panels field to see them drawn in yellow while you drive.
+    /**Blue's back-side lane in front of the blue hive's back face, opening toward the back wall.
+     * Mirrors to red's audience-side lane in front of the red hive. ROUGH numbers from the annotated map.*/
+    public static final Pose[] LANE_HOT_ZONE = new Pose[]{
+            new Pose(76.0, 91.5),   //hive end, field center side
+            new Pose(96.0, 91.5),   //hive end, alliance wall side
+            new Pose(126.0, 144.0), //back wall, alliance wall side
+            new Pose(25.0, 144.0)   //back wall, far side
+    };
+    /**Every hot zone, in BLUE coordinates. Add new Pose[] zones here.*/
+    public static final Pose[][] HOT_ZONES = new Pose[][]{
+            LANE_HOT_ZONE
+    };
+    /**If auto shooting starts on (operator dpad up toggles it during the match).*/
+    public static boolean AUTO_SHOOT_DEFAULT = true;
+    /**How close (degrees) the turret has to be to the target before an AUTO shot feeds balls.
+     * Bigger than TURRET_THRESHOLD_DEGREES because the turret is always chasing a little while driving.*/
+    //TODO tune on the field
+    public static double AUTO_SHOOT_AIM_TOLERANCE = 3.0;
+
+
 
     /* ---------- PEDRO PATHING ---------- */
     public static final double XPOD_OFFSET = -1.87;

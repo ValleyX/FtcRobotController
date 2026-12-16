@@ -12,6 +12,8 @@ import org.firstinspires.ftc.team2844.subsystems.ShooterSubsystem;
 import org.firstinspires.ftc.team2844.subsystems.TransferSubsystem;
 import org.firstinspires.ftc.team2844.subsystems.TurretSubsystem;
 import org.firstinspires.ftc.team2844.subsystems.LimelightSubsystem;
+import org.firstinspires.ftc.team2844global.GlobalConstants;
+import org.firstinspires.ftc.team2844global.MatchInfo;
 import org.firstinspires.ftc.team2844global.ShooterConfig;
 
 import java.util.List;
@@ -29,6 +31,9 @@ public class Subsystems {
     public final DetectionSubsystem detection;
 
     ShooterConfig nectarConfig, pollenConfig;
+
+    /**The point the robot is actually aiming at this loop (real target + shoot while moving offset).*/
+    private Pose virtualTarget = new Pose(GlobalConstants.NO_POS, GlobalConstants.NO_POS);
 
     public Subsystems(HardwareMap hardwareMap, Pose startingPose, int pipeline, boolean testing){
 
@@ -66,14 +71,17 @@ public class Subsystems {
     }
 
     public void update(){
-        //?Feed the distance to the shooters
-        nectar.setDistance(drive.getDistance());
-        pollen.setDistance(drive.getDistance());
-//        nectar.setDistance(drive.getVirtualDistance());
-//        pollen.setDistance(drive.getVirtualDistance());
+        //?Shoot while moving: find where to aim so the robot's ground velocity doesn't push the ball off
+        virtualTarget = solveVirtualTarget();
+
+        //?Feed the (virtual) distance to the shooters so the hood angle matches the moving shot
+        double distance = drive.getDistance(virtualTarget);
+        nectar.setDistance(distance);
+        pollen.setDistance(distance);
 
         //?Give the turret what it needs for the math and limelight integration
         turret.setPose(drive.getPose().x(), drive.getPose().y(), drive.getNormalHeadingDegrees());
+        turret.setTarget(virtualTarget.x(), virtualTarget.y());
         turret.setTx(vision.getTx());
         turret.setVelocities(drive.getXVelocity(), drive.getYVelocity(), drive.getAngularVelocity());
 
@@ -85,4 +93,33 @@ public class Subsystems {
         light.turnOnPollen(intake.full());
     }
 
+    /**
+     * Shoot while moving solver. Finds the virtual target: the real target moved backwards by
+     * (robot velocity * time of flight), so the ball's drift carries it into the real target.
+     * <p>The catch: time of flight depends on distance, and distance depends on where we aim.
+     * So it loops Constants.SOTM_ITERATIONS times, each pass using the last answer's distance.
+     * It settles fast because the offset is small compared to the distance.
+     * <p>Returns the real target if Constants.SHOOT_WHILE_MOVING is off, the robot is still, or the shot isn't possible.
+     * <p>Uses pollen for the time of flight. Both shooters use the same RPM and radius, so either works.
+     * */
+    private Pose solveVirtualTarget(){
+        Pose target = new Pose(MatchInfo.targetX, MatchInfo.targetY);
+        if(!Constants.SHOOT_WHILE_MOVING)
+            return target;
+
+        Pose aim = target;
+        for(int i = 0; i < Constants.SOTM_ITERATIONS; i++){
+            double timeOfFlight = pollen.getTimeOfFlight(drive.getDistance(aim));
+            //?no valid shot from here, keep the best answer so far
+            if(timeOfFlight == GlobalConstants.NO_TIME)
+                break;
+            aim = drive.getVirtualTarget(target, timeOfFlight);
+        }
+        return aim;
+    }
+
+    /**@return the point being aimed at this loop. Same as the real target when standing still.*/
+    public Pose getVirtualTarget(){
+        return virtualTarget;
+    }
 }

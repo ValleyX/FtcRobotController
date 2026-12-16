@@ -11,6 +11,7 @@ import org.firstinspires.ftc.team2844.helpers.SavedVars;
 import org.firstinspires.ftc.team2844.helpers.Subsystems;
 import org.firstinspires.ftc.team2844global.GlobalConstants;
 import org.firstinspires.ftc.team2844global.MatchInfo;
+import org.firstinspires.ftc.team2844global.collision.CollisionBox;
 
 public abstract class TeleOpBase extends CommandOpMode {
     protected Subsystems subsystems;
@@ -79,6 +80,12 @@ public abstract class TeleOpBase extends CommandOpMode {
         telemetryBus.put("Hood Pos      ", subsystems.pollen.getHood());
         telemetryBus.put("Hood Degree   ", subsystems.pollen.getCurrentHoodDegrees());
         telemetryBus.put("Best Hood Degree ", subsystems.pollen.getExpectedHoodDegrees());
+        //?Shoot while moving and hot zones
+        telemetryBus.put("Auto Shoot    ", container.isAutoShootOn());
+        telemetryBus.put("In Hot Zone   ", container.isInHotZone());
+        telemetryBus.put("Virtual Target", String.format("(%.1f, %.1f)",
+                subsystems.getVirtualTarget().x(), subsystems.getVirtualTarget().y()));
+        telemetryBus.put("Shot Distance ", subsystems.pollen.getDistance());
     }
 
     @Override
@@ -93,6 +100,23 @@ public abstract class TeleOpBase extends CommandOpMode {
         field.moveCursor(p.x(), p.y());
         field.setCursorHeading(p.heading());
         field.circle(7.0);
+
+        //?Hot zones outlined in yellow
+        field.setStyle("yellow", "yellow", 1.0);
+        for(CollisionBox zone : container.getHotZones()){
+            Pose[] corners = zone.getCorners();
+            for(int i = 0; i < corners.length; i++){
+                Pose next = corners[(i + 1) % corners.length];
+                field.moveCursor(corners[i].x(), corners[i].y());
+                field.line(next.x(), next.y());
+            }
+        }
+
+        //?Where the turret is actually aiming (moves away from the real target while driving)
+        Pose aim = subsystems.getVirtualTarget();
+        field.setStyle("orange", PanelsField.INSTANCE.getWHITE(), 0.5);
+        field.moveCursor(aim.x(), aim.y());
+        field.circle(2.0);
         field.update();
     }
 
