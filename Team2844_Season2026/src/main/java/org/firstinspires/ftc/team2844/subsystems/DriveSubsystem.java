@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.team2844.subsystems;
 
+import static org.firstinspires.ftc.team2844global.BotMath.normalizeDegrees;
+import static org.firstinspires.ftc.team2844global.BotMath.normalizeRadians;
+
 import com.pedropathing.api.Paths;
 import com.pedropathing.follower.ManualDrive;
 import com.pedropathing.math.Pose;
@@ -373,22 +376,6 @@ public class DriveSubsystem extends PedroSubsystem {
     /** True while a commanded turn or end-of-path hold has not yet settled. */
     public boolean isTurning() {
         return follower.holding() && follower.isBusy();
-    }
-
-    /**Converts 0 to 360 into -180 to 180*/
-    private double normalizeDegrees(double degrees){
-        double temp = degrees;
-        while (temp>180) temp-=360;
-        while (temp<-180) temp+=360;
-        return temp;
-    }
-
-    /**Converts 0 to 2PI into -PI to PI*/
-    private double normalizeRadians(double radians){
-        double temp = radians;
-        while (temp>Math.PI) temp-= 2*Math.PI;
-        while (temp<-Math.PI) temp+= 2*Math.PI;
-        return temp;
     }
 
 }

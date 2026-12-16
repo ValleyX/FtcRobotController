@@ -94,6 +94,10 @@ public class Constants {
     public static double MIN_HOOD_DEGREE = 60.0;
     public static double EFFICIENCY = 0.85;
 
+    // ?----- driving -----
+    public static double TURN_THRESHOLD = 0.5;
+    public static double ANGLE_VEL_THRESHOLD = 0.5;
+
 
     /* ---------- SHOOTING WHILE MOVING ---------- */
     //? The ball keeps the robot's ground velocity after it leaves the shooter, so while driving it drifts

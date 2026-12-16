@@ -3,7 +3,9 @@ package org.firstinspires.ftc.team2844.commands.drive;
 import com.vcs.valleylib.core.command.Command;
 import com.vcs.valleylib.core.subsystem.Subsystem;
 
+import org.firstinspires.ftc.team2844.helpers.Constants;
 import org.firstinspires.ftc.team2844.subsystems.DriveSubsystem;
+import org.firstinspires.ftc.team2844global.BotMath;
 
 import java.util.Collections;
 import java.util.Set;
@@ -37,8 +39,9 @@ public class TurnToCmd implements Command {
 
     @Override
     public boolean isFinished() {
-        //TODO This finishes right away, because holding a heading doesn't make the follower busy, so turns don't wait
-        return drive.isIdle();
+        //?If it within a velocity threshold and a degree threshold, you're done
+        return (Math.abs(BotMath.normalizeRadians(drive.getHeadingRadians()-radians.getAsDouble())) < Constants.TURN_THRESHOLD)
+                && Math.abs(drive.getAngularVelocity()) < Constants.ANGLE_VEL_THRESHOLD;
     }
 
     @Override

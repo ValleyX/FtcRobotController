@@ -29,7 +29,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-//TODO Make auto cycle more consistent
+//TODO Make auto route more consistent
+//TODO Make desirePath that combines multiple auto routes to pick up multiple balls in one path
 public class DetectionFactory {
     public enum Cycle{SEARCH, INTAKE, FULL}
     Subsystems subsystems;
@@ -141,7 +142,6 @@ public class DetectionFactory {
 
     public Path getBallPath(int loops){
         //TODO Change end pose to pick up with the side of the intake if it needs to avoid a collision
-        //TODO Make desirePath that combines multiple auto routes to pick up multiple balls in one path
         //!after it has been check a lot, just error because there is no possible route, to park, to ball, to anything.
         if(loops < 0){
             return null;
