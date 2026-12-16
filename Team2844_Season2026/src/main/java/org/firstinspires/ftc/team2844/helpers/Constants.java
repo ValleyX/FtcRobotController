@@ -95,8 +95,10 @@ public class Constants {
     public static double EFFICIENCY = 0.85;
 
     // ?----- driving -----
-    public static double TURN_THRESHOLD = 0.5;
-    public static double ANGLE_VEL_THRESHOLD = 0.5;
+    public static double TURN_THRESHOLD = Math.toRadians(0.5);
+    public static double ANGLE_VEL_THRESHOLD = Math.toRadians(2);
+    public static double AUTO_PICKUP_SPEED = 0.5;
+    public static double REPATH_THRESHOLD = 1.5;
 
 
     /* ---------- SHOOTING WHILE MOVING ---------- */

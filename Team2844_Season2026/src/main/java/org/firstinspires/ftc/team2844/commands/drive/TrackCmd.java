@@ -4,6 +4,8 @@ import com.pedropathing.paths.Path;
 import com.vcs.valleylib.core.command.Command;
 import com.vcs.valleylib.ftc.pedro.PedroSubsystem;
 
+import org.firstinspires.ftc.team2844.helpers.Constants;
+
 import java.util.function.Supplier;
 
 public class TrackCmd implements Command {
@@ -24,18 +26,17 @@ public class TrackCmd implements Command {
 
     @Override
     public void initialize() {
-        //TODO drive.follow(p, maxSpeed) only builds a command and never runs it, so the robot doesn't drive
         Path p = path.get();
         previousPath = p;
         if(p!=null)
-            drive.follow(p, maxSpeed);
+            drive.getFollower().follow(drive.withSpeedLimit(p, maxSpeed));
     }
 
     @Override
     public void execute() {
         Path p = path.get();
-        if(p != null && !previousPath.equals(p)){
-            drive.follow(p, maxSpeed);
+        if(p != null && (previousPath == null || previousPath.endPose().distance(p.endPose()) > Constants.REPATH_THRESHOLD)){
+            drive.getFollower().follow(drive.withSpeedLimit(p, maxSpeed));
             previousPath = p;
         }
     }

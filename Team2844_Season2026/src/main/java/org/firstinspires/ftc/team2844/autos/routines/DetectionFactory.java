@@ -17,6 +17,7 @@ import org.firstinspires.ftc.team2844.commands.drive.GoToCmd;
 import org.firstinspires.ftc.team2844.commands.drive.TrackCmd;
 import org.firstinspires.ftc.team2844.commands.drive.TurnToCmd;
 import org.firstinspires.ftc.team2844.commands.shoot.ShootCmd;
+import org.firstinspires.ftc.team2844.helpers.Constants;
 import org.firstinspires.ftc.team2844.helpers.Subsystems;
 import org.firstinspires.ftc.team2844global.vision.Ball;
 import org.firstinspires.ftc.team2844global.GlobalConstants;
@@ -72,7 +73,7 @@ public class DetectionFactory {
                     usedBackups.clear();
                 })
                 //TODO INTAKE freezes when there's no route to the closest ball (TrackCmd ends and nothing leaves INTAKE)
-                .state(Cycle.INTAKE, new TrackCmd(subsystems.drive, ()->getBallPath(10)))
+                .state(Cycle.INTAKE, new TrackCmd(subsystems.drive, ()->getBallPath(10), Constants.AUTO_PICKUP_SPEED))
                 .onExit(Cycle.INTAKE, ()->subsystems.intake.stopIntake())
 
 
