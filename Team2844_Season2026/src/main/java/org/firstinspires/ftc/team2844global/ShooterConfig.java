@@ -8,10 +8,12 @@ public  class ShooterConfig{
     public final String motor1Name;
     public final String motor2Name;
     public final String servoName;
-    public ShooterConfig(String motorName, String motor2Name, String servoName, double kP, double kI, double kD, double kS, double kV){
+    public final String bBName;
+    public ShooterConfig(String motorName, String motor2Name, String servoName, String bBName, double kP, double kI, double kD, double kS, double kV){
         this.motor1Name = motorName;
         this.motor2Name = motor2Name;
         this.servoName = servoName;
+        this.bBName = bBName;
         this.kP = kP;
         this.kI = kI;
         this.kD = kD;
@@ -20,10 +22,10 @@ public  class ShooterConfig{
     }
 
     public ShooterConfig(String motor1Name, String motor2Name, String servoName, PIDF pidf){
-        this(motor1Name, motor2Name, servoName,pidf.kP,pidf.kI, pidf.kD, pidf.kS, pidf.kV);
+        this(motor1Name, motor2Name, servoName, "",pidf.kP,pidf.kI, pidf.kD, pidf.kS, pidf.kV);
     }
 
-    public ShooterConfig(String motorName, String servoName, PIDF pidf){
-        this(motorName, "", servoName, pidf);
+    public ShooterConfig(String motor1Name, String motor2Name, String servoName, String bBName, PIDF pidf){
+        this(motor1Name, motor2Name, servoName, bBName,pidf.kP,pidf.kI, pidf.kD, pidf.kS, pidf.kV);
     }
 }

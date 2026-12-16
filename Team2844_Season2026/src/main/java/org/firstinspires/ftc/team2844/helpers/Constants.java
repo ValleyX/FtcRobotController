@@ -281,14 +281,14 @@ public class Constants {
     public static final String EHAI2 = "absolute";
     public static final String EHAI3 = "";
 
-    public static final String EHDD0 = "n0";
-    public static final String EHDD1 = "n1";
-    public static final String EHDD2 = "n2";
-    public static final String EHDD3 = "n3";
-    public static final String EHDD4 = "p0";
-    public static final String EHDD5 = "p1";
-    public static final String EHDD6 = "p2";
-    public static final String EHDD7 = "p3";
+    public static final String EHDD0 = "inBreak";
+    public static final String EHDD1 = "";
+    public static final String EHDD2 = "nectarBB";
+    public static final String EHDD3 = "";
+    public static final String EHDD4 = "pollenBB";
+    public static final String EHDD5 = "";
+    public static final String EHDD6 = "";
+    public static final String EHDD7 = "";
 
 
     //CLOCKWISE rotation is negative heading (approaching -180)

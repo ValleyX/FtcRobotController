@@ -50,12 +50,16 @@ public class Subsystems {
 
         nectarConfig = new ShooterConfig(
                 Constants.EHM2,
+                "",
                 Constants.CHS0,
+                Constants.EHDD2,
                 Constants.NECTAR_PIDF
         );
         pollenConfig = new ShooterConfig(
                 Constants.EHM3,
+                "",
                 Constants.CHS1,
+                Constants.EHDD4,
                 Constants.POLLEN_PIDF
         );
 
@@ -101,8 +105,6 @@ public class Subsystems {
         turret.setTx(vision.getTx());
         turret.setVelocities(drive.getXVelocity(), drive.getYVelocity(), drive.getAngularVelocity());
 
-        //? Let the transfer know how many balls are counted
-        transfer.setBallCount(intake.ballCount());
 
         //?Control the Match lights
         light.turnOnNectar(intake.full());

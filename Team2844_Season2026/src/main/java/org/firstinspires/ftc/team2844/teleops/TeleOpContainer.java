@@ -100,7 +100,7 @@ public class TeleOpContainer extends RobotContainer {
 
 
         /* ---------- HOT ZONES ---------- */
-        //TODO Automatically shoot within hot zones (position-based state machine): the code is in, test it on the field
+        //TODO Automatically shoot within hot zones (make a completely seperate state machine that runs just the shooter) Using these triggers
         //!MatchInfo.alliance has to be set before this (TeleOpBase does it first thing)
         hotZones = HotZones.forAlliance(MatchInfo.alliance);
         autoShoot = Constants.AUTO_SHOOT_DEFAULT;

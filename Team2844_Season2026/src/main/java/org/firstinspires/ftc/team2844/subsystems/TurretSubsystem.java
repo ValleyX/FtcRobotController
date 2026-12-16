@@ -30,6 +30,7 @@ public class TurretSubsystem extends FtcSubsystem {
         targetY = MatchInfo.targetY;
 
         //TODO REMEMBER TO PUT THE AXONS IN WITH 1.0 BEING FULLY LEFT AND 0.0 BEING FULLY RIGHT
+        //TODO possibly reverse one Axon
         axon1 = hardwareMap.get(Servo.class, Constants.CHS4);
         axon2 = hardwareMap.get(Servo.class, Constants.CHS5);
         encoder1 = hardwareMap.get(AnalogInput.class, Constants.EHAI0);
@@ -50,7 +51,7 @@ public class TurretSubsystem extends FtcSubsystem {
                 /Constants.TURRET_TO_ENCODER;
          */
 
-
+        //TODO retune the min and max encoder values. Also double check the range.
         //! ENCODERS GIVES MAX ENCODER APPROACHING -180(FULLY RIGHT) AND MIN ENCODER APPROACHING 180(FULLY LEFT)
         //gets the average percent of rotation from the axons and puts it in -180 to 180 range.
         //?get the encoders, put it in a 0-360 range

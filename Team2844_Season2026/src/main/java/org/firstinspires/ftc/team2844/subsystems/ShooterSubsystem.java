@@ -2,6 +2,7 @@ package org.firstinspires.ftc.team2844.subsystems;
 
 import androidx.annotation.NonNull;
 
+import com.qualcomm.robotcore.hardware.DigitalChannel;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.vcs.valleylib.ftc.hardware.FtcSubsystem;
@@ -9,6 +10,7 @@ import com.vcs.valleylib.ftc.hardware.Motor;
 import com.vcs.valleylib.ftc.hardware.MotorEx;
 
 import org.firstinspires.ftc.team2844.helpers.Constants;
+import org.firstinspires.ftc.team2844global.MatchInfo;
 import org.firstinspires.ftc.team2844global.PIDF;
 import org.firstinspires.ftc.team2844global.ShooterConfig;
 import org.firstinspires.ftc.team2844global.GlobalConstants;
@@ -16,6 +18,9 @@ import org.firstinspires.ftc.team2844global.GlobalConstants;
 public class ShooterSubsystem extends FtcSubsystem {
     MotorEx shooter;
     Servo hood;
+    DigitalChannel outBB;
+    boolean lastLoopBreak = false;
+
     public PIDF pidf;
     private double distance;
     private final String motorName;
@@ -37,6 +42,10 @@ public class ShooterSubsystem extends FtcSubsystem {
         shooter.setBuffer(1.0);
 
         hood = hardwareMap.get(Servo.class, config.servoName);
+
+        outBB = hardwareMap.get(DigitalChannel.class, config.bBName);
+        outBB.setMode(DigitalChannel.Mode.INPUT);
+        lastLoopBreak = outBB.getState();
     }
 
     /**
@@ -324,5 +333,12 @@ public class ShooterSubsystem extends FtcSubsystem {
         //TODO Adjust the shooter power for battery voltage (Subsystems.getVoltage())
         //recalculate the PIDF every loop so the power keeps updating as the wheel speeds up or slows down
         shooter.setVelocity(targetVelocity);
+
+        //TODO maybe add timer if holes in balls become a problem.
+        boolean thisLoopBreak = outBB.getState();
+        if(thisLoopBreak && !lastLoopBreak){
+            MatchInfo.ballCount--;
+        }
+        lastLoopBreak = thisLoopBreak;
     }
 }

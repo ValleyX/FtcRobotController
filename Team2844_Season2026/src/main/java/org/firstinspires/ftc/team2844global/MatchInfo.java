@@ -1,20 +1,24 @@
 package org.firstinspires.ftc.team2844global;
 
 
-//TODO Store ball count in match info
 public class MatchInfo {
+    /* ---------- BOT DATA ---------- */
+    public static int ballCount = 4;
+
     /* ---------- TARGET DATA ---------- */
     public static double targetX = GlobalConstants.NO_POS;
     public static double targetY = GlobalConstants.NO_POS;
+    public static int    target = GlobalConstants.NO_TARGET;
 
     // ?----- alliance tracker -----
     public static int alliance = GlobalConstants.NO_ALLIANCE;
+
     public static void changeAlliance(int team){
         alliance = team;
     }
-
     // ?----- side ids -----
     public static int side = GlobalConstants.NO_TARGET;
+
 
     public static void changeSide(int newSide){
         side = newSide;
@@ -24,8 +28,6 @@ public class MatchInfo {
     public static void setTarget(){
         changeTarget(side+alliance);
     }
-
-    public static int target = GlobalConstants.NO_TARGET;
 
     /**
      * This method changes the values for the goal's field coordinates depending on case given
@@ -56,5 +58,14 @@ public class MatchInfo {
                 System.out.println("Target Failed to Change");
                 break;
         }
+    }
+
+    public static void reset(){
+        ballCount = 4;
+        targetX = GlobalConstants.NO_POS;
+        targetY = GlobalConstants.NO_POS;
+        target = GlobalConstants.NO_TARGET;
+        side = GlobalConstants.NO_TARGET;
+        alliance = GlobalConstants.NO_ALLIANCE;
     }
 }

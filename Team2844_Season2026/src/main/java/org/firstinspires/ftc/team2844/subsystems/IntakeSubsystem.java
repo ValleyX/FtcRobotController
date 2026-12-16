@@ -11,6 +11,7 @@ import com.vcs.valleylib.ftc.hardware.FtcSubsystem;
 
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.team2844.helpers.Constants;
+import org.firstinspires.ftc.team2844global.MatchInfo;
 
 import java.util.ArrayList;
 import java.util.concurrent.TimeUnit;
@@ -19,11 +20,10 @@ public class IntakeSubsystem extends FtcSubsystem {
     private final DcMotor intakeMotor;
     private final Servo flowerRamp;
     private boolean flowerUp;
-
-    private final DigitalChannel[] nectar, pollen;
     private final ElapsedTime emptyFor = new ElapsedTime();
     boolean overflowed = false;
-    int pollenCount, nectarCount;
+    DigitalChannel inBB;
+    boolean lastLoopBreak = false;
     private ArrayList<Double> currentCache;
     public IntakeSubsystem(HardwareMap hardwareMap) {
         super(hardwareMap);
@@ -36,25 +36,9 @@ public class IntakeSubsystem extends FtcSubsystem {
         flowerRamp = hardwareMap.get(Servo.class, Constants.EHS0);
         flowerUp = true;
 
-
-        final DigitalChannel n0, n1, n2, n3, p0, p1, p2, p3;
-        n0 = hardwareMap.get(DigitalChannel.class, Constants.EHDD0);
-        n1 = hardwareMap.get(DigitalChannel.class, Constants.EHDD1);
-        n2 = hardwareMap.get(DigitalChannel.class, Constants.EHDD2);
-        n3 = hardwareMap.get(DigitalChannel.class, Constants.EHDD3);
-        nectar = new DigitalChannel[]{n0, n1, n2, n3};
-        for (DigitalChannel n : nectar){
-            n.setMode(DigitalChannel.Mode.INPUT);
-        }
-
-        p0 = hardwareMap.get(DigitalChannel.class, Constants.EHDD4);
-        p1 = hardwareMap.get(DigitalChannel.class, Constants.EHDD5);
-        p2 = hardwareMap.get(DigitalChannel.class, Constants.EHDD6);
-        p3 = hardwareMap.get(DigitalChannel.class, Constants.EHDD7);
-        pollen = new DigitalChannel[]{p0, p1, p2};
-        for (DigitalChannel p : pollen){
-            p.setMode(DigitalChannel.Mode.INPUT);
-        }
+        inBB = hardwareMap.get(DigitalChannel.class, Constants.EHDD0);
+        inBB.setMode(DigitalChannel.Mode.INPUT);
+        lastLoopBreak = inBB.getState();
     }
 
     /**
@@ -119,7 +103,7 @@ public class IntakeSubsystem extends FtcSubsystem {
     }
 
     public boolean full(){
-        return ballCount() == 4;
+        return MatchInfo.ballCount == 4;
     }
 
     public boolean empty(){
@@ -130,27 +114,22 @@ public class IntakeSubsystem extends FtcSubsystem {
      * More than four total limit switches are tripped
      * */
     public boolean overfull(){
-        return ballCount() > 4;
-    }
-
-    public int nectarCount(){
-        return nectarCount;
-    }
-
-    public int pollenCount(){
-        return pollenCount;
-    }
-
-    /**
-     * Total limit switches tripped inside the robot
-     * */
-    public int ballCount(){
-        //TODO Count incoming and outgoing balls
-        return nectarCount() + pollenCount();
+        return MatchInfo.ballCount > 4;
     }
 
     @Override
     public void periodic() {
+        //TODO maybe add timer if holes in balls become a problem.
+        boolean thisLoopBreak = inBB.getState();
+        if(thisLoopBreak && !lastLoopBreak){
+            if(intakeMotor.getPower() >=0)
+                MatchInfo.ballCount++;
+            else {
+                MatchInfo.ballCount--;
+            }
+        }
+        lastLoopBreak = thisLoopBreak;
+
         //if there are too many balls in the robot, spit them out. Once there are no longer too many, stop outtaking
         if(overfull() && (intakeMotor.getPower() == 0.0)){
             outtake();
@@ -160,23 +139,7 @@ public class IntakeSubsystem extends FtcSubsystem {
             overflowed = false;
         }
 
-        //counts the nectar switches once per loop instead of every time the method is called
-        /*nectarCount = 0;
-        for(DigitalChannel n: nectar){ //for each limit switch
-            if(n.getState()){
-                nectarCount++; //count how many are tripped
-            }
-        }*/
-
-        //counts the pollen switches once per loop instead of every time the method is called
-        pollenCount = 0;
-        for(DigitalChannel p: pollen){
-            if(p.getState()){
-                pollenCount++;
-            }
-        }
-
-        if(ballCount() != 0){
+        if(MatchInfo.ballCount != 0){
             emptyFor.reset();
         }
 

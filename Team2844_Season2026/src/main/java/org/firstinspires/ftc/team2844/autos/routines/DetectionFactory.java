@@ -19,6 +19,7 @@ import org.firstinspires.ftc.team2844.commands.drive.TurnToCmd;
 import org.firstinspires.ftc.team2844.commands.shoot.ShootCmd;
 import org.firstinspires.ftc.team2844.helpers.Constants;
 import org.firstinspires.ftc.team2844.helpers.Subsystems;
+import org.firstinspires.ftc.team2844global.MatchInfo;
 import org.firstinspires.ftc.team2844global.vision.Ball;
 import org.firstinspires.ftc.team2844global.GlobalConstants;
 
@@ -36,7 +37,6 @@ public class DetectionFactory {
     public enum Cycle{SEARCH, INTAKE, FULL}
     Subsystems subsystems;
     int alliance;
-    int intookBalls = 0;
     private List<Ball> currentBalls;
 
     private Set<Pose> usedBackups;
@@ -92,14 +92,12 @@ public class DetectionFactory {
                                 new InstantCommand(()->subsystems.intake.stopIntake())
                         )
                 )
-                .onExit(Cycle.FULL, ()->intookBalls = 0)
 
 //                //search to intake
-                .transitionFromAny(Cycle.FULL, ()-> currentBalls.isEmpty() && intookBalls>0 || intookBalls>=3)
+                .transitionFromAny(Cycle.FULL, ()-> currentBalls.isEmpty() && MatchInfo.ballCount>0 || MatchInfo.ballCount >=4)
                 .transitionOnFinish(Cycle.FULL, Cycle.SEARCH)
-                .transitionFromAny(Cycle.SEARCH, ()-> currentBalls.isEmpty() && intookBalls==0)
-                //TODO FULL is left without shooting, because this INTAKE transition is also true once 3 balls are counted
-                .transitionFromAny(Cycle.INTAKE, ()-> !currentBalls.isEmpty() && intookBalls < 4);
+                .transitionFromAny(Cycle.SEARCH, ()-> currentBalls.isEmpty() && MatchInfo.ballCount==0)
+                .transitionFromAny(Cycle.INTAKE, ()-> !currentBalls.isEmpty() && MatchInfo.ballCount < 4);
 //                //intake to shoot
 //                .transition()
 //                //shoot to search
@@ -113,7 +111,6 @@ public class DetectionFactory {
             //then update the list with the newest balls
             return new TurnToCmd(subsystems.drive, subsystems.drive.getFaceRadians(getEmptySpace()))
                     .andThen(()->{
-                //TODO drive.stop() cancels the SEARCH turn
                 subsystems.drive.stop();
                 currentBalls = subsystems.detection.getFilteredBalls();
                 filterForSide(currentBalls);
@@ -164,7 +161,7 @@ public class DetectionFactory {
     /* ---------- FINDING POSES ---------- */
 
     private Pose ballPose(){
-        //TODO Don't drive the bot to the center of the pollen, just to the start of the intake
+        //TODO Don't drive the bot to the center of the pollen, just to the start of the intake known end heading needed
         Pose currentPose = subsystems.drive.getPose();
         List<Ball> filteredBalls = subsystems.detection.getFilteredBalls();
 
@@ -179,8 +176,6 @@ public class DetectionFactory {
         //get all the filtered balls, add the new ones and replace the old balls with the new ones
         currentBalls.addAll(filteredBalls);
         //!get rid of any that the robot has already intook
-        //TODO This counts one ball several times, it adds 1 every loop while the robot is within 6 inches
-        currentBalls.forEach(b -> {if(b.distance(currentPose) < 6.0)intookBalls++;});
         currentBalls.removeIf(b -> b.distance(currentPose) < 6.0);
         //?sort by the closest
         //TODO Give desire score to balls. Most points for in hot zone, points for distance, and points for nearby balls (scaled with distance to nearby balls)

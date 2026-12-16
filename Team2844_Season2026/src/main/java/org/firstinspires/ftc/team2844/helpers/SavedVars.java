@@ -13,7 +13,7 @@ public class SavedVars {
         startingHeading = GlobalConstants.NO_HEADING;
         startingX = GlobalConstants.NO_POS;
         startingY = GlobalConstants.NO_POS;
-        MatchInfo.side = GlobalConstants.NO_TARGET;
+        MatchInfo.reset();
     }
 
     public static boolean validPose(){

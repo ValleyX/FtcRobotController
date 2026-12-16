@@ -5,13 +5,13 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.vcs.valleylib.ftc.hardware.FtcSubsystem;
 import org.firstinspires.ftc.team2844.helpers.Constants;
+import org.firstinspires.ftc.team2844global.MatchInfo;
 
 //TODO Beam breaks at the start and end of the transfer to count the balls going in and out
 public class TransferSubsystem extends FtcSubsystem {
     private final DcMotor transferMotor;
     private final Servo nectarGate, pollenGate;
     //private final Servo gate;
-    private int ballCount;
     private boolean overflowed;
     private boolean pollenGateOpen, nectarGateOpen;
     public TransferSubsystem(HardwareMap hardwareMap) {
@@ -42,7 +42,7 @@ public class TransferSubsystem extends FtcSubsystem {
     }
 
     public boolean stopIfFull(){
-        if(ballCount == 4){
+        if(MatchInfo.ballCount == 4){
             stop();
             return true;
         }
@@ -50,7 +50,7 @@ public class TransferSubsystem extends FtcSubsystem {
     }
 
     public boolean full(){
-        return ballCount == 4;
+        return MatchInfo.ballCount == 4;
     }
 
     public void openNectarGate(){
@@ -96,16 +96,12 @@ public class TransferSubsystem extends FtcSubsystem {
         closePollenGate();
     }
 
-    public void setBallCount(int ballCount){
-        this.ballCount = ballCount;
-    }
-
     @Override
     public void periodic() {
-        if(ballCount > 4 && transferMotor.getPower() == 0.0){
+        if(MatchInfo.ballCount > 4 && transferMotor.getPower() == 0.0){
             spitTransfer();
             overflowed = true;
-        } else if(overflowed && !(ballCount > 4)){
+        } else if(overflowed && !(MatchInfo.ballCount > 4)){
             stop();
             overflowed = false;
         }
