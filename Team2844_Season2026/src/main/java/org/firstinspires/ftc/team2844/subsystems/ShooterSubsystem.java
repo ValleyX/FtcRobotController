@@ -28,6 +28,7 @@ public class ShooterSubsystem extends FtcSubsystem {
         this.motorName = config.motor1Name;
 
         shooter = new MotorEx(hardwareMap, motorName);
+        //TODO Fix motor braking
         shooter.setZeroPowerBehavior(Motor.ZeroPowerBehavior.FLOAT);
         shooter.setInverted(true);
         shooter.setRunMode(Motor.RunMode.VelocityControl);
@@ -39,13 +40,12 @@ public class ShooterSubsystem extends FtcSubsystem {
     }
 
     /**
-     * Sets the shooter motor to a certain velocity in its possible range.
+     * Sets the target velocity in its possible range. periodic() sends it to the motor every loop.
      * Clips the velocity to the min or max if it is outside the range.
      * @param vel Velocity measured in Ticks Per Second (TPS)
      * */
     public void setVelocity(double vel){
-        vel = Math.max(Math.min(vel, 2800), 0.0);
-        shooter.setVelocity(vel);
+        targetVelocity = Math.max(Math.min(vel, 2800), 0.0);
     }
 
     /**@return the velocity of the shooter in TPS*/
@@ -121,6 +121,7 @@ public class ShooterSubsystem extends FtcSubsystem {
      * @param distance distance from the ground in inches
      * */
     public double getExpectedHoodDegrees(double initialVelocity, double distance){
+        //TODO Adjust angle aimer with hood
         //? USES A TARGETING FORMULA TO FIND THE BEST ANGLE FOR THE SHOOTER TO AIM BASED ON THE CURRENT VELOCITY
         //? It is called a Trajectory Point-Match Equation
         //? It uses a constant velocity(which the ball is after it is launched) and decides what the best angle to shoot it at is based on how far and high the target is.
@@ -218,6 +219,7 @@ public class ShooterSubsystem extends FtcSubsystem {
      * Assumes -999 as invalid distance
      * */
     public void shoot(){
+        //TODO Implement velocity adjustment (this always uses SHOOT_RPM, the faster/slower velocity code below is commented out)
         if(distance != GlobalConstants.NO_DIS) {
             double vel = Constants.SHOOT_RPM;
             double hoodDegree = getExpectedHoodDegrees();
@@ -313,5 +315,14 @@ public class ShooterSubsystem extends FtcSubsystem {
 
     public PIDF getPIDF(){
         return new PIDF(pidf.kP, pidf.kI, pidf.kD, pidf.kS, pidf.kV);
+    }
+
+
+    @Override
+    public void periodic() {
+        //TODO Custom PID (2, one for spin up start, and one for holding)
+        //TODO Adjust the shooter power for battery voltage (Subsystems.getVoltage())
+        //recalculate the PIDF every loop so the power keeps updating as the wheel speeds up or slows down
+        shooter.setVelocity(targetVelocity);
     }
 }

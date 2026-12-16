@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.team2844global;
 
 
+//TODO Store ball count in match info
 public class MatchInfo {
     /* ---------- TARGET DATA ---------- */
     public static double targetX = GlobalConstants.NO_POS;

@@ -29,7 +29,7 @@ public final class DownGeometry {
     public static Path readyShoot(PoseFactory f){
         Pose start = startingPose(f);
         Pose end =   shoot(f);
-        return Paths.curve(start, end)
+        return Paths.line(start, end)
                 .heading(Interpolator.piecewise()
                         .until(0.2, Interpolator.constant(start))
                         .until(1.0, Interpolator.linear(start, end)));
@@ -42,7 +42,7 @@ public final class DownGeometry {
     public static Path backToShoot(PoseFactory f){
         Pose start = AutoPaths.xFlower(f);
         Pose end =   shoot(f);
-        return Paths.curve(start, end)
+        return Paths.line(start, end)
                 .heading(Interpolator.piecewise()
                         .until(0.5, Interpolator.constant(start))
                         .until(1.0, Interpolator.linear(start, end)));

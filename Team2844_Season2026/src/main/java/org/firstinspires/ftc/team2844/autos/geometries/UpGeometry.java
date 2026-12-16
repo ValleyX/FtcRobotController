@@ -25,12 +25,12 @@ public final class UpGeometry {
 
     /* ----- Paths ----- */
     public static Path toGarden(PoseFactory f){
-        return AutoPaths.curveLinearHeading(startingPose(f), intakeFromGarden(f));
+        return AutoPaths.lineLinearHeading(startingPose(f), intakeFromGarden(f));
     }
 
     public static Path readyShoot(PoseFactory f, Pose start){
         Pose end = readyToShoot(f);
-        return Paths.curve(start, end)
+        return Paths.line(start, end)
                 .heading(Interpolator.piecewise()
                         .until(0.2, Interpolator.constant(start))
                         .until(0.8, Interpolator.linear(start, end))
@@ -46,6 +46,6 @@ public final class UpGeometry {
     }
 
     public static Path pickupYFlower(PoseFactory f){
-        return Paths.curve(readyToShoot(f), AutoPaths.yFlower(f)).linear(readyToShoot(f), AutoPaths.yFlower(f), 0.6);
+        return Paths.line(readyToShoot(f), AutoPaths.yFlower(f)).linear(readyToShoot(f), AutoPaths.yFlower(f), 0.6);
     }
 }

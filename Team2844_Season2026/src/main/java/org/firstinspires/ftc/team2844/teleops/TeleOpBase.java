@@ -13,6 +13,7 @@ import org.firstinspires.ftc.team2844global.GlobalConstants;
 import org.firstinspires.ftc.team2844global.MatchInfo;
 import org.firstinspires.ftc.team2844global.collision.CollisionBox;
 
+//TODO Take @Disabled off the turret bot's teleops when it's ready
 public abstract class TeleOpBase extends CommandOpMode {
     protected Subsystems subsystems;
     public Pose startPose;
@@ -86,6 +87,12 @@ public abstract class TeleOpBase extends CommandOpMode {
         telemetryBus.put("Virtual Target", String.format("(%.1f, %.1f)",
                 subsystems.getVirtualTarget().x(), subsystems.getVirtualTarget().y()));
         telemetryBus.put("Shot Distance ", subsystems.pollen.getDistance());
+        telemetryBus.put("Target", MatchInfo.target);
+        telemetryBus.put("Distance to Target .", subsystems.distance());
+        telemetryBus.put("Heading in degrees", subsystems.drive.getHeadingDegrees());
+        telemetryBus.put("Current Intake Milliamps ", subsystems.intake.getCurrent());
+        telemetryBus.put("Average Intake Milliamps ", subsystems.intake.getAverageCurrent());
+        telemetryBus.put("Shooter Power ", subsystems.pollen.getPower());
     }
 
     @Override
@@ -100,6 +107,7 @@ public abstract class TeleOpBase extends CommandOpMode {
         field.moveCursor(p.x(), p.y());
         field.setCursorHeading(p.heading());
         field.circle(7.0);
+        field.line(p.x() + 7.0 * Math.cos(p.heading()), p.y() + 7.0 * Math.sin(p.heading()));
 
         //?Hot zones outlined in yellow
         field.setStyle("yellow", "yellow", 1.0);

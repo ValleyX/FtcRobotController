@@ -12,6 +12,7 @@ import com.vcs.valleylib.ftc.opmode.CommandOpMode;
 import org.firstinspires.ftc.team2844.helpers.Constants;
 import org.firstinspires.ftc.team2844global.GlobalConstants;
 
+//TODO Run this on the new bot to check every hardware name
 @TeleOp(name = "Wiring OpMode")
 @Disabled
 public class WiringOpMode extends CommandOpMode {

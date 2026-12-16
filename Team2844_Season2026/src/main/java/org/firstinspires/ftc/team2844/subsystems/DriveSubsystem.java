@@ -114,6 +114,7 @@ public class DriveSubsystem extends PedroSubsystem {
     /* ---------- Automatic Pathing ---------- */
 
     private List<Pose> routeAroundCollision(Pose startPose, Pose endPose, int depth){
+        //TODO Fix wrong corners (collides if you come at it wrong and so picks further corners)
         if(depth <= 0)
             return null;
         //check for collision from start point to endpoint
@@ -259,6 +260,10 @@ public class DriveSubsystem extends PedroSubsystem {
         return autoRoute(getPose(), p.get());
     }
     public Path autoRoute(Pose startPose, Pose endPose) throws NullPointerException{
+        //TODO Back away from collisions that you start in
+        //TODO Allow risky end poses for auto detection
+        //TODO Investigate linear routing
+        //TODO Find out how to get the tangent at a point in a path, then retroactively make a path that has that constant heading the whole time
         //check for collision in straight path
         //if collides, find path to spot that won't collide then;
         List<Pose> poses = routeAroundCollision(startPose, endPose, GlobalConstants.DEFAULT_DEPTH);
@@ -358,7 +363,7 @@ public class DriveSubsystem extends PedroSubsystem {
         double opposite = p.x() - getPose().x();
         double adjacent = p.y() - getPose().y();
 
-        return Math.atan2(opposite, adjacent);
+        return Math.atan2(adjacent, opposite);
     }
     /** Starts an in-place turn of {@code deltaRadians} from where the robot is now. */
     public void turnBy(double deltaRadians) {

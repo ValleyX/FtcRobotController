@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.team2844.subsystems;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.DigitalChannel;
 import com.qualcomm.robotcore.hardware.HardwareMap;
@@ -8,8 +9,10 @@ import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.vcs.valleylib.ftc.hardware.FtcSubsystem;
 
+import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.team2844.helpers.Constants;
 
+import java.util.ArrayList;
 import java.util.concurrent.TimeUnit;
 
 public class IntakeSubsystem extends FtcSubsystem {
@@ -21,12 +24,14 @@ public class IntakeSubsystem extends FtcSubsystem {
     private final ElapsedTime emptyFor = new ElapsedTime();
     boolean overflowed = false;
     int pollenCount, nectarCount;
+    private ArrayList<Double> currentCache;
     public IntakeSubsystem(HardwareMap hardwareMap) {
         super(hardwareMap);
         intakeMotor = hardwareMap.get(DcMotor.class, Constants.EHM0);
         intakeMotor.setDirection(DcMotorSimple.Direction.REVERSE);
         intakeMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         intakeMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        currentCache = new ArrayList<>(10);
 
         flowerRamp = hardwareMap.get(Servo.class, Constants.EHS0);
         flowerUp = true;
@@ -71,7 +76,22 @@ public class IntakeSubsystem extends FtcSubsystem {
      * Run the intake backwards
      * */
     public void outtake(){
-        intakeMotor.setPower(-Constants.INTAKE_SPEED);
+        intakeMotor.setPower(Constants.OUTTAKE_SPEED);
+    }
+
+    /** Returns the current of the motor in milliamps for this loop*/
+    public double getCurrent(){
+        return currentCache.get(0);
+    }
+
+    /** Returns the average of the last 9 currents before this loop*/
+    public double getAverageCurrent(){
+        double sum = 0.0;
+        for (int i = 1; i < currentCache.size(); i++){
+            if(currentCache.get(i) != null)
+                sum += currentCache.get(i);
+        }
+        return sum/(double)(currentCache.size()-1);
     }
 
     public void flowerRampDown(){
@@ -125,6 +145,7 @@ public class IntakeSubsystem extends FtcSubsystem {
      * Total limit switches tripped inside the robot
      * */
     public int ballCount(){
+        //TODO Count incoming and outgoing balls
         return nectarCount() + pollenCount();
     }
 
@@ -158,5 +179,8 @@ public class IntakeSubsystem extends FtcSubsystem {
         if(ballCount() != 0){
             emptyFor.reset();
         }
+
+        currentCache.add(0, ((DcMotorEx)intakeMotor).getCurrent(CurrentUnit.MILLIAMPS));
+        if(currentCache.size()>10)currentCache.remove(currentCache.size()-1);
     }
 }

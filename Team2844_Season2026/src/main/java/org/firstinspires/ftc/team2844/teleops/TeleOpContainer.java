@@ -2,6 +2,7 @@ package org.firstinspires.ftc.team2844.teleops;
 
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.hardware.Gamepad;
+import com.qualcomm.robotcore.util.ElapsedTime;
 import com.vcs.valleylib.core.command.Command;
 import com.vcs.valleylib.core.command.Commands;
 import com.vcs.valleylib.core.command.InstantCommand;
@@ -21,6 +22,7 @@ import org.firstinspires.ftc.team2844global.GlobalConstants;
 import org.firstinspires.ftc.team2844global.MatchInfo;
 import org.firstinspires.ftc.team2844global.collision.CollisionBox;
 
+//TODO Driver practice time with the finished teleop
 public class TeleOpContainer extends RobotContainer {
     public enum Cycle {IDLE, INTAKE, PREPARE, SHOOT, OUTTAKE}
 
@@ -38,6 +40,7 @@ public class TeleOpContainer extends RobotContainer {
     final Trigger resetIMUButton;
     final Trigger resetPoseButton;
     final Trigger parkButton;
+    final Trigger goToButton;
 
     /*--- operator/oh crap ---*/
     final Trigger aimButton;
@@ -62,6 +65,7 @@ public class TeleOpContainer extends RobotContainer {
 
     final Pose resetPose;
     DefaultTurretCmd defaultTurretCmd;
+    private ElapsedTime transferTimer = new ElapsedTime(ElapsedTime.Resolution.MILLISECONDS);
 
     public TeleOpContainer(Subsystems subsystems, Gamepad gamepad1, Gamepad gamepad2) {
         this.subsystems = subsystems;
@@ -83,6 +87,7 @@ public class TeleOpContainer extends RobotContainer {
         this.resetIMUButton = driver.guide();
         this.resetPoseButton = driver.start();
         this.parkButton = driver.dpadDown();
+        this.goToButton = driver.a();
 
         // ----- OPERATOR ----- //
         this.aimButton = operator.rightBumper();//Automatically aims at expected target position, then apriltag target position
@@ -95,6 +100,7 @@ public class TeleOpContainer extends RobotContainer {
 
 
         /* ---------- HOT ZONES ---------- */
+        //TODO Automatically shoot within hot zones (position-based state machine): the code is in, test it on the field
         //!MatchInfo.alliance has to be set before this (TeleOpBase does it first thing)
         hotZones = HotZones.forAlliance(MatchInfo.alliance);
         autoShoot = Constants.AUTO_SHOOT_DEFAULT;
@@ -111,6 +117,19 @@ public class TeleOpContainer extends RobotContainer {
                         .and(() -> subsystems.nectar.atVelocity() ||
                         subsystems.pollen.atVelocity());
 
+        Trigger ballToTransfer = new Trigger(() ->
+                teleOpCycle.getTimeInState() > 0.5
+                        && subsystems.intake.getCurrent() > subsystems.intake.getAverageCurrent() + (Constants.CURRENT_THRESHOLD)
+        );
+        ballToTransfer.onTrue(new InstantCommand(()->transferTimer.reset()));
+
+        //TODO Implement sensorless transfer: run the transfer until its current spikes instead of on a timer
+        Trigger runTransfer = new Trigger(()->
+                (teleOpCycle.isIn(Cycle.INTAKE)
+                || teleOpCycle.isIn(Cycle.IDLE))
+                && transferTimer.milliseconds() <= 400);
+        runTransfer.whileTrue(subsystems.transfer.runEnd(subsystems.transfer::fastTransfer, subsystems.transfer::stop));
+
         teleOpCycle = new StateMachine<>(Cycle.IDLE) //initial state
                 /*--- states ---*/
                 //?IDLE: close the gates then turn on the transfer
@@ -121,7 +140,6 @@ public class TeleOpContainer extends RobotContainer {
                 .state(Cycle.IDLE, () -> {
                     if(!subsystems.intake.overfull()) {
                         subsystems.intake.stopIntake();
-                        subsystems.transfer.transfer();
                     }
                     subsystems.nectar.idleShoot();
                     subsystems.pollen.idleShoot();
@@ -163,6 +181,10 @@ public class TeleOpContainer extends RobotContainer {
                 .state(Cycle.OUTTAKE, () ->{
                     subsystems.transfer.spitTransfer();
                     subsystems.intake.outtake();
+                })
+                .onExit(Cycle.OUTTAKE, ()-> {
+                    subsystems.intake.stopIntake();
+                    subsystems.transfer.stop();
                 })
 
                 /*--- transition buttons ---*/
@@ -265,6 +287,15 @@ public class TeleOpContainer extends RobotContainer {
         parkButton.whileTrue(
                 new GoToCmd(subsystems.drive,
                         () ->subsystems.drive.autoRoute(subsystems.drive.getPose(), AutoPaths.park(AutoPaths.getField())), 1.0)
+                        .andThen(Commands.run(() -> {}, subsystems.drive))
+        );
+
+        goToButton.whileTrue(
+                new GoToCmd(subsystems.drive,
+                        () ->subsystems.drive.autoRoute(subsystems.drive.getPose(),
+                                (MatchInfo.side == GlobalConstants.BACK_SIDE)
+                                        ? AutoPaths.backShoot(MatchInfo.alliance)
+                                        : AutoPaths.audienceShoot(MatchInfo.alliance)), 1.0)
                         .andThen(Commands.run(() -> {}, subsystems.drive))
         );
     }

@@ -30,12 +30,24 @@ public final class AutoPaths {
 
 
     /* ----- Pose ----- */
-    public static Pose park(PoseFactory f){return f.of( 134 - (Constants.ROBOT_LENGTH/2.0), 24.0, 180.0);}
+    //TODO Check that the robot can actually reach this park spot (130.5, 37.5 with the current robot size)
+    public static Pose park(PoseFactory f){return f.of( 144 - (3.0*Constants.ROBOT_LENGTH/4.0), 48 - (3.0*Constants.ROBOT_WIDTH/4.0), 180.0);}
     public static Pose downShoot(PoseFactory f){
         return f.of( 108, 24, 135);
     }
     public static Pose upShoot(PoseFactory f){
         return f.of( 108, 120, -135);
+    }
+
+    public static Pose audienceShoot(int alliance){
+        return (alliance == GlobalConstants.BLUE_ALLIANCE)
+                ? new Pose(108, 24, Math.toRadians(135))
+                : new Pose(36, 24, Math.toRadians(45));
+    }
+    public static Pose backShoot(int alliance){
+        return (alliance == GlobalConstants.BLUE_ALLIANCE)
+                ? new Pose(108, 120, Math.toRadians(-135))
+                : new Pose(36, 120, Math.toRadians(-45));
     }
     public static Pose xFlower(PoseFactory f){return f.of(96.0, (Constants.ROBOT_LENGTH/2.0), -90.0);}
     public static Pose yFlower(PoseFactory f){return f.of(144-(Constants.ROBOT_LENGTH/2.0), 96.0, 0.0);}

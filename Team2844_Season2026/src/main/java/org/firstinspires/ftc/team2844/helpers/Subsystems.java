@@ -3,6 +3,7 @@ package org.firstinspires.ftc.team2844.helpers;
 import com.pedropathing.math.Pose;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
 
 import org.firstinspires.ftc.team2844.subsystems.DriveSubsystem;
 import org.firstinspires.ftc.team2844.subsystems.DetectionSubsystem;
@@ -18,6 +19,9 @@ import org.firstinspires.ftc.team2844global.ShooterConfig;
 
 import java.util.List;
 
+//TODO Clean up old code
+//TODO Make backups in case things break (tag the code that worked at each competition with git)
+//TODO Code freeze and a pre-match checklist before each competition
 public class Subsystems {
 
     public final DriveSubsystem drive;
@@ -29,6 +33,8 @@ public class Subsystems {
     public final TurretSubsystem turret;
     public final LimelightSubsystem vision;
     public final DetectionSubsystem detection;
+    public List<LynxModule> allHubs;
+    private VoltageSensor voltageSensor;
 
     ShooterConfig nectarConfig, pollenConfig;
 
@@ -37,7 +43,7 @@ public class Subsystems {
 
     public Subsystems(HardwareMap hardwareMap, Pose startingPose, int pipeline, boolean testing){
 
-        List<LynxModule> allHubs = hardwareMap.getAll(LynxModule.class);
+        allHubs = hardwareMap.getAll(LynxModule.class);
         for(LynxModule hubs : allHubs){
             hubs.setBulkCachingMode(LynxModule.BulkCachingMode.AUTO);
         }
@@ -52,6 +58,8 @@ public class Subsystems {
                 Constants.CHS1,
                 Constants.POLLEN_PIDF
         );
+
+        voltageSensor = hardwareMap.get(VoltageSensor.class, "Control Hub");
 
         drive = new DriveSubsystem(hardwareMap, startingPose);
         intake = new IntakeSubsystem(hardwareMap);
@@ -68,6 +76,14 @@ public class Subsystems {
 
     public Subsystems(HardwareMap hardwareMap, Pose startingPose, int pipeline) {
         this(hardwareMap, startingPose, pipeline, false);
+    }
+
+    public double distance(){
+        return drive.getDistance();
+    }
+
+    public double getVoltage(){
+        return voltageSensor.getVoltage();
     }
 
     public void update(){
@@ -103,6 +119,7 @@ public class Subsystems {
      * <p>Uses pollen for the time of flight. Both shooters use the same RPM and radius, so either works.
      * */
     private Pose solveVirtualTarget(){
+        //TODO Implement shoot while moving: the code is in, test it and tune it with real numbers (see the SOTM constants)
         Pose target = new Pose(MatchInfo.targetX, MatchInfo.targetY);
         if(!Constants.SHOOT_WHILE_MOVING)
             return target;

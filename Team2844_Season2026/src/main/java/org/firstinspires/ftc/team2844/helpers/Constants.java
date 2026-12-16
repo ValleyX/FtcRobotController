@@ -1,12 +1,15 @@
 package org.firstinspires.ftc.team2844.helpers;
 
-
+import com.acmerobotics.dashboard.config.Config;
+import com.bylazar.configurables.annotations.Configurable;
 import com.pedropathing.math.Pose;
 
 import org.firstinspires.ftc.team2844global.collision.CollisionBox;
 import org.firstinspires.ftc.team2844global.PIDF;
 import org.firstinspires.ftc.team2844global.GlobalConstants;
 
+@Config
+@Configurable
 public class Constants {
 
     /* ---------- VELOCITY PIDS ---------- */
@@ -68,6 +71,7 @@ public class Constants {
 
     // ?----- intake and transfer -----
     public static double INTAKE_SPEED = 1.0;
+    public static double OUTTAKE_SPEED = -0.6;
     public static double TRANSFER_SPEED = 0.6;
     public static double FAST_TRANSFER = 1.0;
 
@@ -128,6 +132,7 @@ public class Constants {
     //?  - Turn on the Panels field to see them drawn in yellow while you drive.
     /**Blue's back-side lane in front of the blue hive's back face, opening toward the back wall.
      * Mirrors to red's audience-side lane in front of the red hive. ROUGH numbers from the annotated map.*/
+    //TODO Define hot zones: these corners are rough numbers from the annotated map, set the real ones
     public static final Pose[] LANE_HOT_ZONE = new Pose[]{
             new Pose(76.0, 91.5),   //hive end, field center side
             new Pose(96.0, 91.5),   //hive end, alliance wall side
@@ -148,10 +153,12 @@ public class Constants {
 
 
     /* ---------- PEDRO PATHING ---------- */
+    //TODO Run the Pinpoint and Foresight tuners on the new bot for the real pod offsets, pod directions, and follower gains
     public static final double XPOD_OFFSET = -1.87;
     public static final double YPOD_OFFSET = -7.0;
 
     /* ---------- AUTO DRIVING ---------- */
+    //TODO About 20% of ball spots on our half have no route because they are inside a safety margin. Re-test after the auto route fixes
     public static final double SAFETY_MARGIN = 1.5;
     public static final double MAX_CURVE_DIS = 18.0;
     /**Extra room added to the safe corners so lines between them don't count as touching.*/
@@ -200,6 +207,10 @@ public class Constants {
         }
         return safe;
     }
+
+    /* ---------- OTHER ---------- */
+    //TODO Tune CURRENT_THRESHOLD for the turret bot's intake, 1100 mA was tuned on the simple bot
+    public static double CURRENT_THRESHOLD = 1100; //Milliamps
 
 
     /* ---------- Hardware Map Names ---------- */

@@ -9,6 +9,8 @@ import org.firstinspires.ftc.team2844.helpers.Constants;
 import org.firstinspires.ftc.team2844global.GlobalConstants;
 import org.firstinspires.ftc.team2844global.MatchInfo;
 
+//TODO Track whether the hive is up, down, or moving
+//TODO Distinguish blocked versus down, maybe
 public class LimelightSubsystem extends FtcSubsystem {
     private final Limelight3A limelight;
     private LLResult latestResult;

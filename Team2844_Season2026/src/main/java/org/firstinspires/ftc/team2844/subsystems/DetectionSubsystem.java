@@ -13,8 +13,10 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
+//TODO Investigate flower problems (sees pollen in flower)
 public class DetectionSubsystem extends FtcSubsystem {
 
     /**How far a ball can move between two camera frames and still count as the same ball, in inches.
@@ -26,6 +28,7 @@ public class DetectionSubsystem extends FtcSubsystem {
 
     public DetectionSubsystem(HardwareMap hardwareMap, boolean testing){
         super(hardwareMap);
+        //TODO Set the turret bot's camera mount numbers (tilt, height, offset), these are still the old placeholders
         commonBuilder = new CameraBuilder("")
                 .resolution(640,360)
                 .tilt(30.0)
@@ -59,6 +62,31 @@ public class DetectionSubsystem extends FtcSubsystem {
 
     public DetectionSubsystem(HardwareMap hardwareMap){
         this(hardwareMap, false);
+    }
+
+    public void startCamera(int maxCache, Supplier<Pose> drivePose){
+        frontCamera.turnOnCache(maxCache, drivePose);
+        frontCamera.resumeCamera();
+    }
+
+    public void startCamera(Supplier<Pose> drivePose){
+        startCamera(10, drivePose);
+    }
+
+    public void resumeCamera(){
+        frontCamera.resumeCamera();
+    }
+
+    public void stopCamera(){
+        frontCamera.stopCamera();
+    }
+
+    public boolean active(){
+        return frontCamera.isAlive();
+    }
+
+    public List<Ball> getFilteredBalls(){
+        return frontCamera.getFilteredBalls();
     }
 
     public void startCameras(){

@@ -6,6 +6,7 @@ import com.qualcomm.robotcore.hardware.Servo;
 import com.vcs.valleylib.ftc.hardware.FtcSubsystem;
 import org.firstinspires.ftc.team2844.helpers.Constants;
 
+//TODO Beam breaks at the start and end of the transfer to count the balls going in and out
 public class TransferSubsystem extends FtcSubsystem {
     private final DcMotor transferMotor;
     private final Servo nectarGate, pollenGate;
@@ -53,6 +54,7 @@ public class TransferSubsystem extends FtcSubsystem {
     }
 
     public void openNectarGate(){
+        //TODO Add a gate delay for the two gates so the belt waits for them to open, like the simple bot's gatesReady()
         nectarGate.setPosition(Constants.OPEN_GATE);
         nectarGateOpen = true;
     }

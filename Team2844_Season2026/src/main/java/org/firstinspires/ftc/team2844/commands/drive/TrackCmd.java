@@ -24,15 +24,17 @@ public class TrackCmd implements Command {
 
     @Override
     public void initialize() {
+        //TODO drive.follow(p, maxSpeed) only builds a command and never runs it, so the robot doesn't drive
         Path p = path.get();
         previousPath = p;
-        drive.follow(p, maxSpeed);
+        if(p!=null)
+            drive.follow(p, maxSpeed);
     }
 
     @Override
     public void execute() {
         Path p = path.get();
-        if(!previousPath.equals(p)){
+        if(p != null && !previousPath.equals(p)){
             drive.follow(p, maxSpeed);
             previousPath = p;
         }

@@ -2,6 +2,7 @@ package org.firstinspires.ftc.team2844simple.autos.routines;
 
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.math.Pose;
+import com.pedropathing.paths.Path;
 import com.vcs.valleylib.core.command.Command;
 import com.vcs.valleylib.core.command.InstantCommand;
 import com.vcs.valleylib.core.command.WaitCommand;
@@ -61,15 +62,14 @@ public class DetectionFactory {
         return new StateMachine<>(Cycle.SEARCH)
                 .state(Cycle.SEARCH, new SequentialCommandGroup(
                         updateBalls(),
-                        new GoToCmd(subsystems.drive, ()->subsystems.drive.autoRoute(subsystems.drive.getPose(), nextClosestBackup())),
-                        ()->CommandScheduler.getInstance().schedule(updateBalls())
+                        new GoToCmd(subsystems.drive, ()->subsystems.drive.autoRoute(subsystems.drive.getPose(), nextClosestBackup()))
                 ))
 
                 .onEnter(Cycle.INTAKE, ()->{
                     subsystems.intake.intake();
                     usedBackups.clear();
                 })
-                .state(Cycle.INTAKE, new TrackCmd(subsystems.drive, ()->subsystems.drive.autoRoute(subsystems.drive.getPose(), ballPose())))
+                .state(Cycle.INTAKE, new TrackCmd(subsystems.drive, ()->getBallPath(10)))
                 .onExit(Cycle.INTAKE, ()->subsystems.intake.stopIntake())
 
 
@@ -101,24 +101,11 @@ public class DetectionFactory {
 //                .transition();
     }
 
-    private Pose getEmptySpace(){
-        if(alliance == GlobalConstants.BLUE_ALLIANCE){
-            if(subsystems.drive.getPose().x() < 96.0){
-                return new Pose(84.0,72.0);
-            } else {
-                return new Pose(120.0, 72.0);
-            }
-        } else {
-            if(subsystems.drive.getPose().x() < 48.0){
-                return new Pose(24.0,72.0);
-            } else {
-                return new Pose(60.0, 72.0);
-            }
-        }
-    }
-
     private Command updateBalls(){
+        //if there are already balls in currentBalls, don't even worry about trying to find more
         if(currentBalls == null || currentBalls.isEmpty()){
+            //face toward empty space where there could be balls.
+            //then update the list with the newest balls
             return new TurnToCmd(subsystems.drive, subsystems.drive.getFaceRadians(getEmptySpace()))
                     .andThen(()->{
                 subsystems.drive.stop();
@@ -146,29 +133,68 @@ public class DetectionFactory {
         }
     }
 
+
+    public Path getBallPath(int loops){
+        //!after it has been check a lot, just error because there is no possible route, to park, to ball, to anything.
+        if(loops < 0){
+            return null;
+        }
+        //try to route to a ball
+        Path ballPath = subsystems.drive.autoRoute(subsystems.drive.getPose(), ballPose());
+        if(ballPath != null){
+            //?if the path is possible, go to it
+            return ballPath;
+        } else {
+            //!if the path is not possible, remove it from the list and try with the next ball.
+            if(!currentBalls.isEmpty()){
+                currentBalls.remove(0);
+            }
+            return getBallPath(loops-1);
+        }
+    }
+
+    /* ---------- FINDING POSES ---------- */
+
     private Pose ballPose(){
         Pose currentPose = subsystems.drive.getPose();
         List<Ball> filteredBalls = subsystems.detection.getFilteredBalls();
 
-        //remove the duplicates
+        //!remove the duplicates
         Set<Integer> filteredIDs = filteredBalls.stream()
                 .map(Ball::getTrackID)
                 .collect(Collectors.toSet());
         filterForSide(filteredBalls);
         currentBalls.removeIf(b -> filteredIDs.contains(b.getTrackID()));
-        //while the array is full of only old balls, remove the ones that have not been seen in a while
+        //!while the array is full of only old balls, remove the ones that have not been seen in a while
         currentBalls.removeIf(b -> b.getSinceSeen() > 1000);
         //get all the filtered balls, add the new ones and replace the old balls with the new ones
         currentBalls.addAll(filteredBalls);
-        //get rid of any that the robot has already intook
+        //!get rid of any that the robot has already intook
         currentBalls.forEach(b -> {if(b.distance(currentPose) < 6.0)intookBalls++;});
         currentBalls.removeIf(b -> b.distance(currentPose) < 6.0);
-        //sort by the closest
+        //?sort by the closest
         currentBalls.sort(Comparator.comparingDouble(b -> b.distance(currentPose)));
 
         if(!currentBalls.isEmpty())
             return currentBalls.get(0).getPose();
         return AutoPaths.park(AutoPaths.getField());
+    }
+
+
+    private Pose getEmptySpace(){
+        if(alliance == GlobalConstants.BLUE_ALLIANCE){
+            if(subsystems.drive.getPose().x() < 96.0){
+                return new Pose(84.0,72.0);
+            } else {
+                return new Pose(120.0, 72.0);
+            }
+        } else {
+            if(subsystems.drive.getPose().x() < 48.0){
+                return new Pose(24.0,72.0);
+            } else {
+                return new Pose(60.0, 72.0);
+            }
+        }
     }
 
     private Pose nextClosestBackup(){

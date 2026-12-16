@@ -6,6 +6,7 @@ import com.pedropathing.math.Pose;
 
 import org.firstinspires.ftc.team2844global.collision.CollisionBox;
 
+//TODO Split math into separate classes to simplify sharing between bots
 @Config
 @Configurable
 public class GlobalConstants {

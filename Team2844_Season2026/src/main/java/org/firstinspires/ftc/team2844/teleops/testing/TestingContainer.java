@@ -127,9 +127,9 @@ public class TestingContainer {
                 //!TURRET State
                 .state(Cycle.TURRET, new InstantCommand(() ->defaultTurretCmd.setTrack(true)))
 
-                .onEnter(Cycle.VISION, subsystems.detection::startFrontCamera)
+                .onEnter(Cycle.VISION, ()->subsystems.detection.startCamera(subsystems.drive::getPose))
                 .state(Cycle.VISION, new InstantCommand(()->{}))
-                .onExit(Cycle.VISION, subsystems.detection::stopFrontCamera)
+                .onExit(Cycle.VISION, subsystems.detection::stopCamera)
 
                 //?Transition forward
                 .transition(Cycle.DRIVE,  Cycle.PIDF, () -> nextState)
