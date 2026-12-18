@@ -18,7 +18,10 @@ public class MatchInfo {
     }
     // ?----- side ids -----
     public static int side = GlobalConstants.NO_TARGET;
+    public static int estimatedSide = GlobalConstants.NO_TARGET;
 
+    /* --------- HIVE DATA --------- */
+    public static boolean stationary = true;
 
     public static void changeSide(int newSide){
         side = newSide;
@@ -66,6 +69,8 @@ public class MatchInfo {
         targetY = GlobalConstants.NO_POS;
         target = GlobalConstants.NO_TARGET;
         side = GlobalConstants.NO_TARGET;
+        estimatedSide = GlobalConstants.NO_TARGET;
         alliance = GlobalConstants.NO_ALLIANCE;
+        stationary = true;
     }
 }

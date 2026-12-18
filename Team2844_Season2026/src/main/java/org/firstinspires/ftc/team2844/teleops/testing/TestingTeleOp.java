@@ -3,6 +3,7 @@ package org.firstinspires.ftc.team2844.teleops.testing;
 import com.bylazar.field.FieldManager;
 import com.bylazar.field.PanelsField;
 import com.pedropathing.math.Pose;
+import com.qualcomm.robotcore.util.ElapsedTime;
 import com.vcs.valleylib.core.scheduler.CommandScheduler;
 import com.vcs.valleylib.ftc.input.CommandGamepad;
 import com.vcs.valleylib.ftc.opmode.CommandOpMode;
@@ -26,6 +27,9 @@ public abstract class TestingTeleOp extends CommandOpMode {
     protected TestingContainer container;
     protected abstract int alliance();
     FieldManager field;
+    /**Times each run() loop for the VISION page.*/
+    private final ElapsedTime loopTimer = new ElapsedTime();
+    private double loopMs = 0;
 
 
     @Override
@@ -55,6 +59,10 @@ public abstract class TestingTeleOp extends CommandOpMode {
 
     @Override
     protected void run() {
+        //time since the last loop, measured every loop so it is right as soon as the VISION page opens
+        loopMs = loopTimer.milliseconds();
+        loopTimer.reset();
+
         updatePanelsField();
         subsystems.update();
 
@@ -127,7 +135,6 @@ public abstract class TestingTeleOp extends CommandOpMode {
                 telemetryBus.put("Nectar Hood        .", subsystems.nectar.getCurrentHoodDegrees());
                 telemetryBus.put("Pollen Hood        .", subsystems.pollen.getCurrentHoodDegrees());
                 telemetryBus.put("--------------------.", "-");
-                telemetryBus.put("Limelight Distance .", subsystems.vision.getDistance());
                 telemetryBus.put("Pinpoint Distance  .", subsystems.drive.getDistance());
 
                 break;
@@ -160,6 +167,16 @@ public abstract class TestingTeleOp extends CommandOpMode {
 
                 followedBallTelemetry(subsystems.detection.frontCamera, visibleBalls);
                 ballTelemetry(visionPose, visibleBalls);
+                telemetryBus.put("------ Limelight ---.", "-");
+                telemetryBus.put("Loop Time ms      .", String.format(Locale.US, "%.1f", loopMs));
+                telemetryBus.put("LL Valid           .", subsystems.vision.valid());
+                telemetryBus.put("LL Pipeline        .", subsystems.vision.getPipeline());
+                telemetryBus.put("LL Since Valid ms  .", String.format(Locale.US, "%.0f", subsystems.vision.getTimeSinceValid()));
+                telemetryBus.put("LL Raw Pitch       .", String.format(Locale.US, "%.2f", subsystems.vision.rawPitch()));
+                telemetryBus.put("LL Raw Roll        .", String.format(Locale.US, "%.2f", subsystems.vision.rawRoll()));
+                telemetryBus.put("LL Filtered Pitch  .", String.format(Locale.US, "%.2f", subsystems.vision.filteredPitch()));
+                telemetryBus.put("LL Filtered Roll   .", String.format(Locale.US, "%.2f", subsystems.vision.filteredRoll()));
+                telemetryBus.put("Hive Stationary    .", MatchInfo.stationary);
                 break;
         }
     }

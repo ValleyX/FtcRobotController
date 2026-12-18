@@ -59,6 +59,13 @@ public class Constants {
     public static final double SHOOTER_RADIUS = 36.0/25.4;
 
 
+    /* ---------- LIMELIGHT ---------- */
+    public static int MAX_RAW_INDEX = 5;
+    public static int MAX_MEDIAN_INDEX = 5;
+    public static double PITCH_BASE = 0.0; //TODO CHECK THE REAL BASELINE OF THE PITCH (what it returns for rawPitch when looking straight at the tag)
+    public static double ROLL_BASE = 0.0;//TODO CHECK THE REAL BASELINE OF THE ROLL (what it returns for rawRoll when looking straight at the tag)
+    public static double TIP_THRESHOLD = 5.0;
+
     /* ---------- IRL ROBOT SIZES ---------- */
     //TODO PUT REAL WIDTH, LENGTH, AND HEIGHT
     public static final double ROBOT_WIDTH = 14.0;

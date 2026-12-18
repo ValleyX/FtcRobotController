@@ -176,6 +176,7 @@ public class DetectionFactory {
         //get all the filtered balls, add the new ones and replace the old balls with the new ones
         currentBalls.addAll(filteredBalls);
         //!get rid of any that the robot has already intook
+        //TODO make this remove if ballCount has increased instead of by distance alone
         currentBalls.removeIf(b -> b.distance(currentPose) < 6.0);
         //?sort by the closest
         //TODO Give desire score to balls. Most points for in hot zone, points for distance, and points for nearby balls (scaled with distance to nearby balls)

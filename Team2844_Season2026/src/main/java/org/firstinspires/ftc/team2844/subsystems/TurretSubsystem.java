@@ -12,7 +12,6 @@ import org.firstinspires.ftc.team2844global.MatchInfo;
 public class TurretSubsystem extends FtcSubsystem {
     private double heading, x, y;
     private double vx, vy, omega;
-    private double tx;
     /**Where the turret aims. The real target when still, the virtual (shoot while moving) target when driving.*/
     private double targetX, targetY;
     private final AnalogInput encoder1, encoder2, absolute;
@@ -22,7 +21,6 @@ public class TurretSubsystem extends FtcSubsystem {
         heading = 0;
         x = 0;
         y = 0;
-        tx = 0;
         vx = 0;
         vy = 0;
         omega = 0;
@@ -212,23 +210,13 @@ public class TurretSubsystem extends FtcSubsystem {
         setFieldCentricRadians(getFieldTargetRadians());
     }
 
-    public void aimToTx(){
-        if(tx != GlobalConstants.NO_LL) {
-            setRelativeDegrees(getTx());
-        }
-    }
-
-    public double getTx(){
-        return -tx;
-    }
 
     /* ----- CHECKERS ----- */
     /**
      * Returns true if the turret is aimed at the AprilTag value or pinpoint value
      * */
     public boolean aimed(){
-        return (aimedAt(getRobotTargetDegrees())  ||
-                aimedAt(getTx()));
+        return (aimedAt(getRobotTargetDegrees()));
     }
 
     public boolean aimedAt(double degrees){
@@ -317,9 +305,6 @@ public class TurretSubsystem extends FtcSubsystem {
         this.vx = vx;
         this.vy = vy;
         this.omega = omega;
-    }
-    public void setTx(double tx){
-        this.tx = tx;
     }
 
     /**

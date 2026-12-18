@@ -102,7 +102,6 @@ public class Subsystems {
         //?Give the turret what it needs for the math and limelight integration
         turret.setPose(drive.getPose().x(), drive.getPose().y(), drive.getNormalHeadingDegrees());
         turret.setTarget(virtualTarget.x(), virtualTarget.y());
-        turret.setTx(vision.getTx());
         turret.setVelocities(drive.getXVelocity(), drive.getYVelocity(), drive.getAngularVelocity());
 
 

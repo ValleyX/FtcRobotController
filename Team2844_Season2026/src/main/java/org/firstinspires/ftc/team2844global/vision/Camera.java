@@ -467,7 +467,8 @@ public class Camera {
     }
 
     private void getMedians(){
-        //put the median poses from the last five frames into the average and then clear the median frames and counts
+        //if the cache is on and there is a new frame, then add the newest blob data and remove old data,
+        // then take the median of the x and ys and put them in the medianPosesMap
         if(cacheOn && newBlobs) {
             //Add the seen balls to the hashmap
             mapWithIds(rawPosesMap, getTrackedBalls(MatchInfo.alliance, currentPose.get()));
@@ -485,6 +486,7 @@ public class Camera {
                         }
                     }
             );
+            //remove old medianPosesMap data
             medianPosesMap.forEach((k, l) -> l.removeIf(p -> l.indexOf(p) >= CACHE_CAP));
         }
     }
