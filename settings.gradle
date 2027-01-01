@@ -7,7 +7,6 @@ pluginManagement {
 }
 
 include ':FtcRobotController'
-include ':Team2844_Season2025'
 include ':Team2844_Season2026'
 include ':Team12841_Season2026'
 
